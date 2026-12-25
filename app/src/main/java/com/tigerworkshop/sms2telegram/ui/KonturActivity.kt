@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -24,11 +25,14 @@ import com.tigerworkshop.sms2telegram.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
+import okio.BufferedSink
+import okio.source
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -237,7 +241,7 @@ class KonturActivity : AppCompatActivity() {
                     android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             }
         }
-        layout.addView(edit, ViewGroup.LayoutParams(
+        layout.addView(edit, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         parent.addView(layout, LinearLayout.LayoutParams(
@@ -258,73 +262,96 @@ class KonturActivity : AppCompatActivity() {
             Toast.makeText(this, "Заполните ФИО пропавшего и контакт для связи", Toast.LENGTH_LONG).show()
             return
         }
-        if (BuildConfig.KONTUR_BOT_TOKEN.isBlank() || BuildConfig.KONTUR_ADMIN_CHAT_ID.isBlank()) {
-            Toast.makeText(this, "КОНТУР пока не настроен: не заданы параметры сборки.", Toast.LENGTH_LONG).show()
+        if (BuildConfig.KONTUR_SERVER_URL.isBlank()) {
+            Toast.makeText(this, "КОНТУР пока не настроен: не задан адрес сервера.", Toast.LENGTH_LONG).show()
             return
         }
-        val message = """
-            НОВАЯ ЗАЯВКА КОНТУР
-            ФИО: ${fullName.text}
-            Дата рождения/возраст: ${birthDate.text}
-            Последний раз видели: ${lastSeen.text}
-            Место: ${location.text}
-            Приметы и обстоятельства: ${description.text}
-            Заявитель: ${applicant.text}
-            Контакт: ${contact.text}
-            Вложения: ${attachments.size}
-        """.trimIndent()
+        val fields = mapOf(
+            "full_name" to fullName.text.toString(),
+            "birth_date" to birthDate.text.toString(),
+            "last_seen" to lastSeen.text.toString(),
+            "location" to location.text.toString(),
+            "description" to description.text.toString(),
+            "applicant" to applicant.text.toString(),
+            "contact" to contact.text.toString()
+        )
+        val files = attachments.toList()
         sendButton.isEnabled = false
         sendButton.text = "Отправляем…"
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { sendToTelegram(message) }
+            val result = withContext(Dispatchers.IO) { sendToServer(fields, files) }
             sendButton.isEnabled = true
             sendButton.text = "Отправить заявку"
-            if (result.isSuccess) {
-                Toast.makeText(this@KonturActivity, "Заявка отправлена администратору", Toast.LENGTH_LONG).show()
+            result.onSuccess { failedFiles ->
+                val text = if (failedFiles == 0) {
+                    "Заявка отправлена администратору"
+                } else {
+                    "Заявка отправлена, но не дошло файлов: $failedFiles. Администратор об этом знает."
+                }
+                Toast.makeText(this@KonturActivity, text, Toast.LENGTH_LONG).show()
                 finish()
-            } else {
-                Toast.makeText(this@KonturActivity, "Не удалось отправить: ${result.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+            }.onFailure { error ->
+                Toast.makeText(this@KonturActivity, "Не удалось отправить: ${error.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    private fun sendToTelegram(message: String): Result<Unit> {
-        val client = OkHttpClient.Builder().callTimeout(90, TimeUnit.SECONDS).build()
-        val token = BuildConfig.KONTUR_BOT_TOKEN
-        val chatId = BuildConfig.KONTUR_ADMIN_CHAT_ID
+    /** Отправляет заявку на сервер КОНТУР и возвращает число файлов, которые не дошли до администратора. */
+    private fun sendToServer(fields: Map<String, String>, files: List<Uri>): Result<Int> {
         try {
-            val textBody = MultipartBody.Builder().setType(MultipartBody.FORM)
-                .addFormDataPart("chat_id", chatId).addFormDataPart("text", message).build()
-            post(client, "https://api.telegram.org/bot$token/sendMessage", textBody)
-            attachments.forEachIndexed { index, uri ->
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IOException("Не удалось прочитать вложение")
-                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
-                val ext = when (mime) {
-                    "application/pdf" -> "pdf"
-                    "image/png" -> "png"
-                    "image/jpeg" -> "jpg"
-                    else -> "bin"
-                }
-                val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-                    .addFormDataPart("chat_id", chatId)
-                    .addFormDataPart("document", "kontur_${index + 1}.$ext", bytes.toRequestBody(mime.toMediaType()))
-                    .build()
-                post(client, "https://api.telegram.org/bot$token/sendDocument", body)
+            val sizes = files.map { fileSize(it) }
+            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 20 МБ")
+            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 39 МБ")
+
+            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            fields.forEach { (name, value) -> body.addFormDataPart(name, value) }
+            files.forEachIndexed { index, uri ->
+                body.addFormDataPart("files", "file_${index + 1}", fileBody(uri))
             }
-            return Result.success(Unit)
+            val client = OkHttpClient.Builder()
+                .callTimeout(5, TimeUnit.MINUTES)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                // Сервер отвечает после того, как перешлёт все файлы администратору.
+                .readTimeout(3, TimeUnit.MINUTES)
+                .build()
+            val request = Request.Builder()
+                .url("${BuildConfig.KONTUR_SERVER_URL}/requests")
+                .post(body.build())
+                .build()
+            val failedFiles = client.newCall(request).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                val json = runCatching { JSONObject(text) }.getOrNull()
+                if (!response.isSuccessful || json == null || !json.optBoolean("ok")) {
+                    val reason = json?.optString("error").orEmpty()
+                    throw IOException(reason.ifBlank { "ошибка сервера ${response.code}" })
+                }
+                json.optInt("failed_files")
+            }
+            return Result.success(failedFiles)
         } catch (e: Exception) {
             return Result.failure(e)
         }
     }
 
-    private fun post(client: OkHttpClient, url: String, body: MultipartBody) {
-        val request = Request.Builder().url(url).post(body).build()
-        client.newCall(request).execute().use { response ->
-            val json = JSONObject(response.body?.string().orEmpty())
-            if (!response.isSuccessful || !json.optBoolean("ok")) {
-                throw IOException("Telegram API error ${response.code}")
-            }
+    /** Читает файл по частям, чтобы большие вложения не занимали всю память. */
+    private fun fileBody(uri: Uri): RequestBody = object : RequestBody() {
+        override fun contentType(): MediaType? = contentResolver.getType(uri)?.toMediaTypeOrNull()
+
+        override fun writeTo(sink: BufferedSink) {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IOException("не удалось прочитать вложение")
+            input.source().use { sink.writeAll(it) }
         }
+    }
+
+    private fun fileSize(uri: Uri): Long =
+        contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L
+        } ?: 0L
+
+    private companion object {
+        // Совпадает с ограничениями в server/handler.js; 1 МБ оставлен на текст заявки.
+        const val MAX_FILE_BYTES = 20L * 1024 * 1024
+        const val MAX_TOTAL_BYTES = 39L * 1024 * 1024
     }
 }

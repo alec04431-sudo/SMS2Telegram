@@ -1,0 +1,10 @@
+{
+  "name": "kontur-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env node.js",
+    "test": "node --test"
+  }
+}

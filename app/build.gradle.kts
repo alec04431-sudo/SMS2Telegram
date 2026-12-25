@@ -3,18 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val konturBotToken = providers.gradleProperty("KONTUR_BOT_TOKEN")
-    .orElse(providers.environmentVariable("KONTUR_BOT_TOKEN"))
+val konturServerUrl = providers.gradleProperty("KONTUR_SERVER_URL")
+    .orElse(providers.environmentVariable("KONTUR_SERVER_URL"))
     .getOrElse("")
-    .replace("\r", "")
-    .replace("\n", "")
     .trim()
-val konturAdminChatId = providers.gradleProperty("KONTUR_ADMIN_CHAT_ID")
-    .orElse(providers.environmentVariable("KONTUR_ADMIN_CHAT_ID"))
-    .getOrElse("")
-    .replace("\r", "")
-    .replace("\n", "")
-    .trim()
+    .trimEnd('/')
+require(konturServerUrl.isEmpty() || Regex("https://[A-Za-z0-9.:/_-]+").matches(konturServerUrl)) {
+    "KONTUR_SERVER_URL must be an https:// address"
+}
 
 android {
     namespace = "com.tigerworkshop.sms2telegram"
@@ -29,13 +25,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Supplied only at build time; never commit the real token to the repository.
-        val escapedKonturBotToken = konturBotToken
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-        buildConfigField("String", "KONTUR_BOT_TOKEN", "\"$escapedKonturBotToken\"")
-        val escapedKonturAdminChatId = konturAdminChatId.replace("\\", "\\\\").replace("\"", "\\\"")
-        buildConfigField("String", "KONTUR_ADMIN_CHAT_ID", "\"$escapedKonturAdminChatId\"")
+        // Public address of the server from /server. Bot credentials live only on that server.
+        buildConfigField("String", "KONTUR_SERVER_URL", "\"$konturServerUrl\"")
     }
 
     buildTypes {

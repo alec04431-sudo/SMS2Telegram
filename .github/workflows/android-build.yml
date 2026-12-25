@@ -42,8 +42,7 @@ jobs:
 
       - name: Build debug APK
         env:
-          KONTUR_BOT_TOKEN: ${{ secrets.KONTUR_BOT_TOKEN }}
-          KONTUR_ADMIN_CHAT_ID: ${{ secrets.KONTUR_ADMIN_CHAT_ID }}
+          KONTUR_SERVER_URL: ${{ vars.KONTUR_SERVER_URL }}
         run: |
           "$RUNNER_TEMP/gradle-8.13/bin/gradle" :app:assembleDebug
 

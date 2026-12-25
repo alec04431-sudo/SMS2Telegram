@@ -1,0 +1,12 @@
+name = "kontur"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Не больше 5 заявок в минуту с одного адреса.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
