@@ -37,12 +37,14 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
 
       - name: Build debug APK
         env:
           KONTUR_BOT_TOKEN: ${{ secrets.KONTUR_BOT_TOKEN }}
           KONTUR_ADMIN_CHAT_ID: ${{ secrets.KONTUR_ADMIN_CHAT_ID }}
-        run: ./gradlew :app:assembleDebug
+        run: gradle :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
