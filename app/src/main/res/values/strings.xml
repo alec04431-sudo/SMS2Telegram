@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">КОНТУР</string>
+    <string name="app_name">База СВО</string>
     <string name="hint_api_token">Google Apps Script Web App URL (/exec)</string>
     <string name="hint_chat_id">Секрет подключения (APP_SHARED_SECRET)</string>
     <string name="label_save">Save Settings</string>
@@ -27,7 +27,7 @@
     <string name="step0_message">Приложение отправляет SMS и заявки КОНТУР через Google Apps Script в одну группу Telegram.</string>
     <string name="step0_message2">If someone asked you to install this app, STOP!\nIt could be a scam.</string>
     <string name="step0_continue">Продолжить</string>
-    <string name="welcome_title">Welcome to SMS2Telegram</string>
+    <string name="welcome_title">База СВО</string>
     <string name="welcome_message">Для работы нужны URL Google Apps Script и секрет подключения. Токен бота хранится только в настройках самого скрипта. Открыть инструкцию?</string>
     <string name="welcome_yes">Yes</string>
     <string name="welcome_no">No</string>
