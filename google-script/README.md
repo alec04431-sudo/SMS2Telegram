@@ -42,7 +42,7 @@ The shared secret is stored in the app's private storage and is embedded in the 
 
 - SMS messages and test messages are sent through this endpoint.
 - KONTUR applications support up to 10 image/PDF attachments.
-- Each attachment is limited to 10 MiB; combined raw attachments are limited to 24 MiB.
+- Each attachment is limited to 9 MiB; combined raw attachments are limited to 20 MiB.
 - A failed attachment is reported in Telegram; the application reports the number of failed files.
 
 Google Apps Script and Telegram have request/runtime limits. For very large media, reduce image size before attaching.
