@@ -55,7 +55,7 @@ The bot token and Telegram group ID are kept in Apps Script Script Properties; t
 
 ### Attachment limits
 
-KONTUR supports up to 10 image/PDF files, up to 10 MiB per file and 24 MiB combined. Apps Script and Telegram have request and execution limits; reduce large photos before attaching them.
+KONTUR supports up to 10 image/PDF files, up to 9 MiB per file and 20 MiB combined. Apps Script and Telegram have request and execution limits; reduce large photos before attaching them.
 
 ## Download
 
