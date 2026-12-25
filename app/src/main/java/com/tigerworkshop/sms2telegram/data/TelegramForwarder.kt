@@ -10,7 +10,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
-/** The legacy class name is retained; token is now the Apps Script URL and chatId is the shared secret. */
+/** The legacy class name is retained; token is the Apps Script URL and chatId is the shared secret. */
 class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
     suspend fun sendMessage(token: String, chatId: String, message: String, messageId: String = java.util.UUID.randomUUID().toString()): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -28,26 +28,38 @@ class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
     suspend fun fetchUpdates(token: String): Result<List<TelegramChatInfo>> = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder().url(token).get().build()
-            client.newCall(request).execute().use { response ->
-                val json = runCatching { JSONObject(response.body?.string().orEmpty()) }.getOrNull()
-                if (!response.isSuccessful || json?.optBoolean("ok") != true || json.optBoolean("configured") != true)
-                    Result.failure(IOException("Google Apps Script не настроен или URL неверен"))
-                else Result.success(listOf(TelegramChatInfo(0L, null, null, "Общая группа Telegram подключена")))
-            }
+            val (code, json) = executeJson(request)
+            if (code !in 200..299 || json?.optBoolean("ok") != true || json.optBoolean("configured") != true)
+                Result.failure(IOException("Google Apps Script не настроен или URL неверен"))
+            else Result.success(listOf(TelegramChatInfo(0L, null, null, "Общая группа Telegram подключена")))
         } catch (e: Exception) { Result.failure(e) }
     }
 
     private fun post(url: String, payload: JSONObject): Result<Unit> {
         val request = Request.Builder().url(url)
             .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
-        return client.newCall(request).execute().use { response ->
-            val json = runCatching { JSONObject(response.body?.string().orEmpty()) }.getOrNull()
-            if (response.isSuccessful && json?.optBoolean("ok") == true) Result.success(Unit)
-            else {
-                val retryable = json?.optBoolean("retryable") == true || response.code == 429 || response.code >= 500
-                Result.failure(TelegramApiException(if (retryable) 503 else 400,
-                    json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Ошибка Google Apps Script (${response.code})"))
+        val (code, json) = executeJson(request)
+        if (code in 200..299 && json?.optBoolean("ok") == true) return Result.success(Unit)
+        val retryable = json?.optBoolean("retryable") == true || code == 429 || code >= 500
+        return Result.failure(TelegramApiException(if (retryable) 503 else 400,
+            json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Ошибка Google Apps Script ($code)"))
+    }
+
+    /** Apps Script ContentService responds with a redirect to script.googleusercontent.com. */
+    private fun executeJson(request: Request): Pair<Int, JSONObject?> {
+        var response = client.newCall(request).execute()
+        if (response.code in 301..303) {
+            val location = response.header("Location")
+            response.close()
+            if (!location.isNullOrBlank()) {
+                response = client.newCall(Request.Builder().url(location).get().build()).execute()
+            } else {
+                return Pair(502, null)
             }
+        }
+        response.use {
+            val json = runCatching { JSONObject(it.body?.string().orEmpty()) }.getOrNull()
+            return Pair(it.code, json)
         }
     }
 
@@ -58,8 +70,9 @@ class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
             else -> false
         }
         private val defaultClient: OkHttpClient by lazy {
-            OkHttpClient.Builder().callTimeout(3, TimeUnit.MINUTES)
-                .connectTimeout(20, TimeUnit.SECONDS).readTimeout(3, TimeUnit.MINUTES).build()
+            OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .callTimeout(3, TimeUnit.MINUTES).connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(3, TimeUnit.MINUTES).build()
         }
     }
 }
