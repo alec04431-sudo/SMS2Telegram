@@ -36,7 +36,7 @@ The Android app setup screen expects:
 
 The bot token and Telegram group ID remain only in Script Properties.
 
-The shared secret is stored in the app's private storage and is embedded in the installed app when configured. Treat the APK as private to your organization and rotate the secret if it is distributed beyond trusted users.
+The shared secret is stored in the app's private storage (SharedPreferences), not in the APK source. It may still be exposed on a rooted or compromised device. Rotate it if you believe it has been exposed.
 
 ## 5. Supported requests and attachment limits
 
