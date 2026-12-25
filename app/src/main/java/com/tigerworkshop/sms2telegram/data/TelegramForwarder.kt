@@ -29,7 +29,7 @@ class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
         try {
             val request = Request.Builder().url(token).get().build()
             val (code, json) = executeJson(request)
-            if (code !in 200..299 || json?.optBoolean("ok") != true || json.optBoolean("configured") != true)
+            if (code !in 200..299 || json == null || !json.optBoolean("ok") || !json.optBoolean("configured"))
                 Result.failure(IOException("Google Apps Script не настроен или URL неверен"))
             else Result.success(listOf(TelegramChatInfo(0L, null, null, "Общая группа Telegram подключена")))
         } catch (e: Exception) { Result.failure(e) }
