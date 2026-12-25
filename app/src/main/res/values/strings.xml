@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">База СВО</string>
-    <string name="hint_api_token">Google Apps Script Web App URL (/exec)</string>
+    <string name="hint_api_token">Адрес Google Apps Script (уже встроен)</string>
+    <string name="default_apps_script_url">https://script.google.com/macros/s/AKfycbyR-X3LKqo5LYmLfGHNmcW3QSP7KLUj8Odro1BMa2cLmx9yCrTojXXNAtOPBhJVrHyOQw/exec</string>
     <string name="hint_chat_id">Секрет подключения (APP_SHARED_SECRET)</string>
     <string name="label_save">Save Settings</string>
     <string name="label_permission_status">SMS permission: %1$s</string>
@@ -28,13 +29,13 @@
     <string name="step0_message2">If someone asked you to install this app, STOP!\nIt could be a scam.</string>
     <string name="step0_continue">Продолжить</string>
     <string name="welcome_title">База СВО</string>
-    <string name="welcome_message">Для работы нужны URL Google Apps Script и секрет подключения. Токен бота хранится только в настройках самого скрипта. Открыть инструкцию?</string>
+    <string name="welcome_message">Адрес Google Apps Script уже встроен в приложение. Для подключения потребуется только секрет. Токен бота хранится в настройках самого скрипта. Открыть инструкцию?</string>
     <string name="welcome_yes">Yes</string>
     <string name="welcome_no">No</string>
     <string name="forwarding_enabled">Пересылка включена.</string>
     <string name="forwarding_disabled">Forwarding disabled.</string>
     <string name="step1_title">Шаг 1: Подключение Google Apps Script</string>
-    <string name="step1_description">Введите URL веб-приложения Google Apps Script и общий секрет. Бот и группа настраиваются в Script Properties.</string>
+    <string name="step1_description">Адрес Google Apps Script уже встроен. Введите только секрет подключения (APP_SHARED_SECRET). Бот и личный чат настраиваются в Script Properties.</string>
     <string name="step1_completed">Google Apps Script подключён</string>
     <string name="step2_title">Шаг 2: Разрешите доступ к SMS</string>
     <string name="step2_description">Разрешите доступ к SMS, чтобы приложение могло пересылать входящие сообщения через Google Apps Script.</string>
