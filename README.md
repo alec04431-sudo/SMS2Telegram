@@ -1,4 +1,4 @@
-# Minimalist Android SMS to Telegram Forwarder
+# База СВО — Android-приложение для SMS и заявок КОНТУР
 
 No Ads, No Pro/Premium, No Tracking, No Unnecessary Permissions.
 
