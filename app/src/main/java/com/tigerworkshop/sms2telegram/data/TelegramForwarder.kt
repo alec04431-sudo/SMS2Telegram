@@ -12,11 +12,11 @@ import org.json.JSONObject
 
 /** The legacy class name is retained; token is now the Apps Script URL and chatId is the shared secret. */
 class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
-    suspend fun sendMessage(token: String, chatId: String, message: String): Result<Unit> =
+    suspend fun sendMessage(token: String, chatId: String, message: String, messageId: String = java.util.UUID.randomUUID().toString()): Result<Unit> =
         withContext(Dispatchers.IO) {
             try {
                 post(token, JSONObject().put("kind", "sms").put("secret", chatId)
-                    .put("message", message).put("message_id", java.util.UUID.randomUUID().toString()))
+                    .put("message", message).put("message_id", messageId))
             } catch (e: Exception) { Result.failure(e) }
         }
 
