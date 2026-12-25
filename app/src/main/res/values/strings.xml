@@ -1,12 +1,12 @@
 <resources>
-    <string name="app_name">SMS2Telegram</string>
+    <string name="app_name">КОНТУР</string>
     <string name="hint_api_token">Telegram Bot API Token</string>
     <string name="hint_chat_id">Telegram Chat ID</string>
     <string name="label_save">Save Settings</string>
     <string name="label_permission_status">SMS permission: %1$s</string>
     <string name="permission_granted">Granted</string>
     <string name="permission_denied">Not Granted</string>
-    <string name="description_info">Forward SMS to Telegram Chat via the Bot API.</string>
+    <string name="description_info">Заявки о пропавших людях и пересылка сообщений в Telegram.</string>
     <string name="label_latest_action">Latest Action</string>
     <string name="label_not_configured">Configure token and chat ID to begin forwarding.</string>
     <string name="request_permission">Grant SMS Permission</string>
