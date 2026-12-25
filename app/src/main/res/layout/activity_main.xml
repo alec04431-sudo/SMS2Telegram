@@ -1,300 +1,430 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    android:background="@color/md_theme_background">
+    android:orientation="vertical"
+    android:background="#F3F6FA">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
+        android:layout_height="?attr/actionBarSize"
+        android:background="#142B45"
+        android:elevation="0dp"
         android:theme="@style/ThemeOverlay.Actionbar"
         app:popupTheme="@style/ThemeOverlay.SmsForwarder.ToolbarPopup"
-        app:titleTextColor="@color/md_theme_onPrimary"
-        app:navigationIconTint="@color/md_theme_onPrimary"
+        app:titleTextColor="#FFFFFF"
+        app:navigationIconTint="#FFFFFF"
         app:title="@string/app_name" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="?attr/actionBarSize"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:paddingStart="18dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="32dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="#142B45"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ЦЕНТР УПРАВЛЕНИЯ"
+                        android:textColor="#9DB9D5"
+                        android:textSize="11sp"
+                        android:letterSpacing="0.14"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="SMS и обращения — в одном месте"
+                        android:textColor="#FFFFFF"
+                        android:textSize="23sp"
+                        android:fontFamily="sans"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:text="Управляйте пересылкой сообщений и отправляйте новые заявки в КОНТУР."
+                        android:textColor="#D3DFEA"
+                        android:textSize="14sp"
+                        android:lineSpacingExtra="3dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/button_kontur"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:text="Подать заявку в КОНТУР" />
+                android:layout_height="58dp"
+                android:layout_marginBottom="18dp"
+                android:text="Подать заявку в КОНТУР"
+                android:textAllCaps="false"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:cornerRadius="16dp"
+                app:icon="@android:drawable/ic_menu_add"
+                app:iconGravity="textStart"
+                app:iconPadding="10dp"
+                app:backgroundTint="#23649A" />
 
-            <LinearLayout
-                android:id="@+id/container_step0"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="1dp"
+                app:strokeColor="#E2E9F1"
+                app:strokeWidth="1dp">
 
-                <TextView
-                    android:id="@+id/text_step0_title"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/step0_title"
-                    android:textStyle="bold"
-                    android:textSize="18sp" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-                <TextView
-                    android:id="@+id/text_step0_message"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/step0_message"
-                    android:textColor="@color/md_theme_secondary"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/text_step0_message2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/step0_message2"
-                    android:textColor="@android:color/holo_red_dark"
-                    android:textSize="14sp" />
-
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_step0_continue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/step0_continue" />
-            </LinearLayout>
-
-            <!-- Step 1: Telegram configuration -->
-            <LinearLayout
-                android:id="@+id/container_step1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/text_step1_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/step1_title"
-                    android:textStyle="bold"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/text_step1_description"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/step1_description" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_learn_how_to_obtain"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/learn_how_to_obtain"
-                    android:padding="0dp"
-                    android:minHeight="0dp"
-                    android:minWidth="0dp" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/input_layout_token"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="@string/hint_api_token">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/input_token"
+                    <LinearLayout
+                        android:id="@+id/container_step0"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:maxLines="2" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/input_layout_chat_id"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="@string/hint_chat_id"
-                    app:helperText="@string/helper_chat_id">
+                        <TextView
+                            android:id="@+id/text_step0_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/step0_title"
+                            android:textColor="#192F47"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/input_chat_id"
+                        <TextView
+                            android:id="@+id/text_step0_message"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/step0_message"
+                            android:textColor="#63758A"
+                            android:textSize="14sp"
+                            android:lineSpacingExtra="3dp" />
+
+                        <TextView
+                            android:id="@+id/text_step0_message2"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/step0_message2"
+                            android:textColor="#B4534B"
+                            android:textSize="14sp"
+                            android:lineSpacingExtra="2dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_step0_continue"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:layout_marginTop="20dp"
+                            android:text="@string/step0_continue"
+                            android:textAllCaps="false"
+                            android:textSize="15sp"
+                            app:cornerRadius="14dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/container_step1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:maxLines="1" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_get_chat_id"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/button_get_chat_id" />
+                        <TextView
+                            android:id="@+id/text_step1_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/step1_title"
+                            android:textColor="#192F47"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_validate_and_continue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:text="@string/label_validate_and_continue" />
-            </LinearLayout>
+                        <TextView
+                            android:id="@+id/text_step1_description"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:text="@string/step1_description"
+                            android:textColor="#63758A"
+                            android:textSize="14sp"
+                            android:lineSpacingExtra="3dp" />
 
-            <!-- Step 2: SMS permission -->
-            <LinearLayout
-                android:id="@+id/container_step2"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_learn_how_to_obtain"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/learn_how_to_obtain"
+                            android:textAllCaps="false"
+                            android:padding="0dp"
+                            android:minHeight="40dp"
+                            android:minWidth="0dp" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/input_layout_token"
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="@string/hint_api_token"
+                            app:boxCornerRadiusTopStart="13dp"
+                            app:boxCornerRadiusTopEnd="13dp"
+                            app:boxCornerRadiusBottomStart="13dp"
+                            app:boxCornerRadiusBottomEnd="13dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/input_token"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:maxLines="2" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/input_layout_chat_id"
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="@string/hint_chat_id"
+                            app:helperText="@string/helper_chat_id"
+                            app:boxCornerRadiusTopStart="13dp"
+                            app:boxCornerRadiusTopEnd="13dp"
+                            app:boxCornerRadiusBottomStart="13dp"
+                            app:boxCornerRadiusBottomEnd="13dp">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/input_chat_id"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:maxLines="1" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_get_chat_id"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/button_get_chat_id"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_validate_and_continue"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:layout_marginTop="18dp"
+                            android:text="@string/label_validate_and_continue"
+                            android:textAllCaps="false"
+                            app:cornerRadius="14dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/container_step2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/text_step2_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/step2_title"
+                            android:textColor="#192F47"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/text_step2_description"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:text="@string/step2_description"
+                            android:textColor="#63758A"
+                            android:textSize="14sp"
+                            android:lineSpacingExtra="3dp" />
+
+                        <TextView
+                            android:id="@+id/text_permission"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:text=""
+                            android:textColor="#526B84"
+                            android:textSize="14sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_request_permission"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/request_permission"
+                            android:textAllCaps="false"
+                            app:cornerRadius="14dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/container_step3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Состояние системы"
+                            android:textColor="#192F47"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <ImageView
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:layout_gravity="center"
+                            android:layout_marginTop="16dp"
+                            android:contentDescription="@string/app_name"
+                            android:src="@mipmap/ic_launcher" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_forwarding"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:text="@string/label_forwarding_enabled"
+                            android:textColor="#263D55"
+                            android:textSize="15sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switch_show_sim_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/show_sim_name"
+                            android:textColor="#263D55"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/text_status_sms_permission"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:textColor="#526B84"
+                            android:textSize="14sp"
+                            tools:text="SMS Permission Granted" />
+
+                        <TextView
+                            android:id="@+id/text_status_phone_state_permission"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="#526B84"
+                            android:textSize="14sp"
+                            tools:text="Phone State Permission Granted" />
+
+                        <TextView
+                            android:id="@+id/text_status_telegram"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="#526B84"
+                            android:textSize="14sp"
+                            tools:text="Telegram Configured" />
+
+                        <TextView
+                            android:id="@+id/text_pending_queue"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="#526B84"
+                            android:textSize="14sp"
+                            tools:text="Pending delivery queue: 0 message(s)" />
+
+                        <TextView
+                            android:id="@+id/text_preview_label"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="22dp"
+                            android:text="@string/label_latest_action"
+                            android:textColor="#192F47"
+                            android:textStyle="bold"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/text_preview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="7dp"
+                            android:text="@string/label_not_configured"
+                            android:textColor="#718096"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_test_message"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/test_message_button"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_retry_pending"
+                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:text="@string/button_retry_pending"
+                            android:textAllCaps="false" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/text_step2_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/step2_title"
-                    android:textStyle="bold"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:id="@+id/text_step2_description"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/step2_description" />
-
-                <TextView
-                    android:id="@+id/text_permission"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text=""
-                    android:textColor="@color/md_theme_secondary"
-                    android:textSize="14sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_request_permission"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/request_permission" />
-            </LinearLayout>
-
-            <!-- Step 3: Forwarding & status -->
-            <LinearLayout
-                android:id="@+id/container_step3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginEnd="20dp"
-                    android:contentDescription="@string/app_name"
-                    android:src="@mipmap/ic_launcher"/>
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switch_forwarding"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/label_forwarding_enabled" />
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switch_show_sim_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/show_sim_name" />
-
-                <TextView
-                    android:id="@+id/text_status_sms_permission"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    tools:text="SMS Permission Granted" />
-
-                <TextView
-                    android:id="@+id/text_status_phone_state_permission"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    tools:text="Phone State Permission Granted" />
-
-                <TextView
-                    android:id="@+id/text_status_telegram"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    tools:text="Telegram Configured" />
-
-                <TextView
-                    android:id="@+id/text_pending_queue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    tools:text="Pending delivery queue: 0 message(s)" />
-
-                <TextView
-                    android:id="@+id/text_preview_label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:text="@string/label_latest_action"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/text_preview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/label_not_configured"
-                    android:textColor="@color/md_theme_secondary" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_test_message"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/test_message_button" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_retry_pending"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/button_retry_pending" />
-            </LinearLayout>
-
+                android:gravity="center"
+                android:paddingTop="4dp"
+                android:text="SMS FORWARDER  •  КОНТУР"
+                android:textColor="#91A0B1"
+                android:textSize="11sp"
+                android:letterSpacing="0.12" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>
