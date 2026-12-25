@@ -133,9 +133,10 @@ class MainActivity : AppCompatActivity() {
     private fun initWizardInitialStep() {
         val settings = settingsRepository.loadSettings()
         val hasSettings = settings != null
+        // The Apps Script endpoint is built into this app; users only provide the shared secret.
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
         if (hasSettings) {
-            binding.inputToken.setText(settings!!.apiToken)
-            binding.inputChatId.setText(settings.chatId)
+            binding.inputChatId.setText(settings!!.chatId)
         }
         binding.buttonGetChatId.isEnabled = !binding.inputToken.text.isNullOrBlank()
 
@@ -313,17 +314,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun validateAndContinue() {
-        val token = binding.inputToken.text?.toString()?.trim().orEmpty()
+        val token = getString(R.string.default_apps_script_url)
         val chatId = binding.inputChatId.text?.toString()?.trim().orEmpty()
 
         var hasError = false
-
-        if (token.isBlank()) {
-            binding.inputLayoutToken.error = getString(R.string.hint_api_token)
-            hasError = true
-        } else {
-            binding.inputLayoutToken.error = null
-        }
 
         if (chatId.isBlank()) {
             binding.inputLayoutChatId.error = getString(R.string.error_chat_id_required)
@@ -443,7 +437,7 @@ class MainActivity : AppCompatActivity() {
         pendingMessageOutbox.clear()
         TelegramDeliveryWorker.cancel(this)
 
-        binding.inputToken.setText("")
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
         binding.inputChatId.setText("")
         binding.switchForwarding.isChecked = false
         binding.switchShowSimName.isChecked = false
