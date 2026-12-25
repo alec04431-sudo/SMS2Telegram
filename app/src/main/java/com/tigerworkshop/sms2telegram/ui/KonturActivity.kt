@@ -300,8 +300,8 @@ class KonturActivity : AppCompatActivity() {
             val settings = SettingsRepository(this).loadSettings()
                 ?: throw IOException("Не настроено подключение Google Apps Script")
             val sizes = files.map { fileSize(it) }
-            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 10 МБ")
-            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 24 МБ")
+            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 9 МБ")
+            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 20 МБ")
 
             val jsonFiles = org.json.JSONArray()
             var actualTotalBytes = 0L
@@ -369,7 +369,7 @@ class KonturActivity : AppCompatActivity() {
         } ?: 0L
 
     private companion object {
-        // Совпадает с ограничениями в server/handler.js; 1 МБ оставлен на текст заявки.
+        // Ограничения согласованы с Google Apps Script и лимитами отправки Telegram.
         const val MAX_FILE_BYTES = 9L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 20L * 1024 * 1024
     }
