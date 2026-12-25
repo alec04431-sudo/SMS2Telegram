@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - add-kontur-intake
+      - feature/google-apps-script-telegram-bridge
   pull_request:
     branches:
       - main
