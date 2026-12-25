@@ -110,6 +110,7 @@ class MainActivity : AppCompatActivity() {
         pendingMessageOutbox = PendingMessageOutbox(this)
 
         bindListeners()
+        binding.buttonKontur.setOnClickListener { startActivity(Intent(this, KonturActivity::class.java)) }
         updatePermissionUi()
         updateLastStatus()
         observeStatusUpdates()
