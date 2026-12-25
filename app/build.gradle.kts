@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val konturBotToken = providers.gradleProperty("KONTUR_BOT_TOKEN")
+    .orElse(providers.environmentVariable("KONTUR_BOT_TOKEN"))
+    .getOrElse("")
+
 android {
     namespace = "com.tigerworkshop.sms2telegram"
     compileSdk = 36
@@ -15,6 +19,12 @@ android {
         versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Supplied only at build time; never commit the real token to the repository.
+        val escapedKonturBotToken = konturBotToken
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "KONTUR_BOT_TOKEN", "\"$escapedKonturBotToken\"")
     }
 
     buildTypes {
@@ -43,6 +53,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 
