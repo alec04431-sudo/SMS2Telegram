@@ -214,7 +214,7 @@ class KonturActivity : AppCompatActivity() {
     ): TextInputEditText {
         val layout = TextInputLayout(this).apply {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            hint = hint
+            this.hint = hint
             setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
             helperText = helper
             setBoxStrokeColor(Color.rgb(194, 207, 222))
