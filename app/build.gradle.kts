@@ -6,14 +6,14 @@ plugins {
 val konturBotToken = providers.gradleProperty("KONTUR_BOT_TOKEN")
     .orElse(providers.environmentVariable("KONTUR_BOT_TOKEN"))
     .getOrElse("")
-    .replace("\\r", "")
-    .replace("\\n", "")
+    .replace("\r", "")
+    .replace("\n", "")
     .trim()
 val konturAdminChatId = providers.gradleProperty("KONTUR_ADMIN_CHAT_ID")
     .orElse(providers.environmentVariable("KONTUR_ADMIN_CHAT_ID"))
     .getOrElse("")
-    .replace("\\r", "")
-    .replace("\\n", "")
+    .replace("\r", "")
+    .replace("\n", "")
     .trim()
 
 android {
