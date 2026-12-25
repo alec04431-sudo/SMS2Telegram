@@ -7,7 +7,7 @@
     <string name="permission_granted">Granted</string>
     <string name="permission_denied">Not Granted</string>
     <string name="description_info">Заявки о пропавших людях и пересылка сообщений в Telegram.</string>
-    <string name="label_latest_action">Latest Action</string>
+    <string name="label_latest_action">Последнее действие</string>
     <string name="label_not_configured">Укажите URL Google Apps Script и секрет подключения.</string>
     <string name="request_permission">Разрешить доступ к SMS</string>
     <string name="permission_required_message">SMS receive permission is required so the app can detect incoming messages.</string>
@@ -36,8 +36,8 @@
     <string name="step1_title">Шаг 1: Подключение Google Apps Script</string>
     <string name="step1_description">Введите URL веб-приложения Google Apps Script и общий секрет. Бот и группа настраиваются в Script Properties.</string>
     <string name="step1_completed">Google Apps Script подключён</string>
-    <string name="step2_title">Step 2: Allow SMS access</string>
-    <string name="step2_description">Grant SMS permission so this app can read incoming SMS messages and forward them to Telegram.</string>
+    <string name="step2_title">Шаг 2: Разрешите доступ к SMS</string>
+    <string name="step2_description">Разрешите доступ к SMS, чтобы приложение могло пересылать входящие сообщения через Google Apps Script.</string>
     <string name="step2_completed">We are all set, Enjoy!</string>
     <string name="label_validate_and_continue">Проверить и продолжить</string>
     <string name="button_get_chat_id">Проверить URL</string>
@@ -55,8 +55,8 @@
     <string name="phone_state_permission_not_granted">Phone State Permission Not Granted</string>
     <string name="telegram_configured">✅ Telegram через Google Apps Script подключён</string>
     <string name="telegram_not_configured">Google Apps Script не настроен</string>
-    <string name="pending_queue_count">⏳ Pending delivery queue: %1$d message(s)</string>
-    <string name="button_retry_pending">Retry Pending Messages</string>
+    <string name="pending_queue_count">⏳ Ожидают отправки: %1$d</string>
+    <string name="button_retry_pending">Повторить отправку SMS</string>
     <string name="retry_pending_none">No pending messages to retry.</string>
     <string name="retry_pending_enable_forwarding">Enable forwarding before retrying pending messages.</string>
     <string name="retry_pending_scheduled">Retry scheduled for %1$d pending message(s).</string>
@@ -66,7 +66,7 @@
     <string name="pending_message_entry_title">Message %1$d from %2$s queued at %3$s</string>
     <string name="show_sim_name">Show SIM Name</string>
     <string name="reset_confirm_title">Confirm Reset</string>
-    <string name="reset_confirm_message">This will clear your Telegram configuration and disable forwarding.\nAre you sure?</string>
+    <string name="reset_confirm_message">Это удалит URL Google Apps Script и секрет подключения, а также отключит пересылку. Продолжить?</string>
     <string name="permission_denied_title">Permission Required</string>
     <string name="permission_denied_message">Phone State permission is required to show SIM carrier names. Please enable it in app settings.</string>
     <string name="sim_name_permission_explanation_title">Show SIM Name</string>
