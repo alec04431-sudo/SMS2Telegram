@@ -350,17 +350,6 @@ class KonturActivity : AppCompatActivity() {
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
 
-    /** Читает файл по частям, чтобы большие вложения не занимали всю память. */
-    private fun fileBody(uri: Uri): RequestBody = object : RequestBody() {
-        override fun contentType(): MediaType? = contentResolver.getType(uri)?.toMediaTypeOrNull()
-
-        override fun writeTo(sink: BufferedSink) {
-            val input = contentResolver.openInputStream(uri)
-                ?: throw IOException("не удалось прочитать вложение")
-            input.source().use { sink.writeAll(it) }
-        }
-    }
-
     private fun fileSize(uri: Uri): Long =
         contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L
