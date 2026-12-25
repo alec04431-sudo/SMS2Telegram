@@ -3,7 +3,7 @@
  * Script Properties: APP_SHARED_SECRET, BOT_TOKEN, TELEGRAM_CHAT_ID.
  */
 const CONFIG_KEYS = { secret: "APP_SHARED_SECRET", token: "BOT_TOKEN", chatId: "TELEGRAM_CHAT_ID" };
-const LIMITS = { messageChars: 3900, maxFiles: 10, maxFileBytes: 10 * 1024 * 1024, maxTotalBytes: 24 * 1024 * 1024 };
+const LIMITS = { messageChars: 3900, maxFiles: 10, maxFileBytes: 9 * 1024 * 1024, maxTotalBytes: 20 * 1024 * 1024 };
 
 function doGet() {
   const c = getConfig_();
@@ -67,10 +67,10 @@ function handleKontur_(body, config) {
     const encoded = String(file.data || "");
     const size = Math.floor(encoded.length * 3 / 4);
     if (!file.name || !file.mime_type || !encoded) throw new Error("Некорректное вложение");
-    if (size > LIMITS.maxFileBytes) throw new Error("Размер одного файла не должен превышать 10 МБ");
+    if (size > LIMITS.maxFileBytes) throw new Error("Размер одного файла не должен превышать 9 МБ");
     totalBytes += size;
   });
-  if (totalBytes > LIMITS.maxTotalBytes) return json_({ ok: false, error: "Общий размер файлов не должен превышать 24 МБ", retryable: false });
+  if (totalBytes > LIMITS.maxTotalBytes) return json_({ ok: false, error: "Общий размер файлов не должен превышать 20 МБ", retryable: false });
 
   const lines = [
     "НОВАЯ ЗАЯВКА КОНТУР",
