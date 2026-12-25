@@ -153,7 +153,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openHowToUsePage() {
-        val uri = "https://github.com/imTigger/SMS2Telegram/tree/main?tab=readme-ov-file#how-to-use".toUri()
+        val uri = "https://github.com/alec04431-sudo/SMS2Telegram/blob/feature/google-apps-script-telegram-bridge/google-script/README.md".toUri()
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
