@@ -304,6 +304,7 @@ class KonturActivity : AppCompatActivity() {
             if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 24 МБ")
 
             val jsonFiles = org.json.JSONArray()
+            var actualTotalBytes = 0L
             files.forEachIndexed { index, uri ->
                 val output = ByteArrayOutputStream()
                 contentResolver.openInputStream(uri)?.use { input ->
@@ -314,6 +315,10 @@ class KonturActivity : AppCompatActivity() {
                         output.write(buffer, 0, count)
                     }
                 } ?: throw IOException("не удалось прочитать вложение")
+                actualTotalBytes += output.size().toLong()
+                if (output.size().toLong() > MAX_FILE_BYTES || actualTotalBytes > MAX_TOTAL_BYTES) {
+                    throw IOException("Размер вложений превышает допустимый лимит")
+                }
                 val mime = contentResolver.getType(uri) ?: "application/octet-stream"
                 if (!(mime.startsWith("image/") || mime == "application/pdf")) {
                     throw IOException("Поддерживаются только фотографии и PDF")
@@ -365,7 +370,7 @@ class KonturActivity : AppCompatActivity() {
 
     private companion object {
         // Совпадает с ограничениями в server/handler.js; 1 МБ оставлен на текст заявки.
-        const val MAX_FILE_BYTES = 10L * 1024 * 1024
-        const val MAX_TOTAL_BYTES = 24L * 1024 * 1024
+        const val MAX_FILE_BYTES = 9L * 1024 * 1024
+        const val MAX_TOTAL_BYTES = 20L * 1024 * 1024
     }
 }
