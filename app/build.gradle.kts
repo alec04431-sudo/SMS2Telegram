@@ -6,6 +6,9 @@ plugins {
 val konturBotToken = providers.gradleProperty("KONTUR_BOT_TOKEN")
     .orElse(providers.environmentVariable("KONTUR_BOT_TOKEN"))
     .getOrElse("")
+val konturAdminChatId = providers.gradleProperty("KONTUR_ADMIN_CHAT_ID")
+    .orElse(providers.environmentVariable("KONTUR_ADMIN_CHAT_ID"))
+    .getOrElse("")
 
 android {
     namespace = "com.tigerworkshop.sms2telegram"
@@ -25,6 +28,8 @@ android {
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
         buildConfigField("String", "KONTUR_BOT_TOKEN", "\"$escapedKonturBotToken\"")
+        val escapedKonturAdminChatId = konturAdminChatId.replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "KONTUR_ADMIN_CHAT_ID", "\"$escapedKonturAdminChatId\"")
     }
 
     buildTypes {
