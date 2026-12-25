@@ -14,6 +14,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SmsForwarder">
 
+        <activity android:name=".ui.KonturActivity" android:exported="false" />
         <activity
             android:name=".ui.MainActivity"
             android:windowSoftInputMode="adjustResize"
