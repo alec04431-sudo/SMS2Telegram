@@ -51,7 +51,8 @@ class TelegramDeliveryWorker(
             val sendResult = telegramForwarder.sendMessage(
                 token = settings.apiToken,
                 chatId = settings.chatId,
-                message = pendingMessage.message
+                message = pendingMessage.message,
+                messageId = pendingMessage.id
             )
 
             if (sendResult.isSuccess) {
