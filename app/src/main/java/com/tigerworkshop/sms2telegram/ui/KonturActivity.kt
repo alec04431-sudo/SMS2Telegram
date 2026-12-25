@@ -324,7 +324,7 @@ class KonturActivity : AppCompatActivity() {
                 if (!(mime.startsWith("image/") || mime == "application/pdf")) {
                     throw IOException("Поддерживаются только фотографии и PDF")
                 }
-                val name = queryDisplayName(uri) ?: "attachment_\${index + 1}"
+                val name = queryDisplayName(uri) ?: "attachment_${index + 1}"
                 jsonFiles.put(JSONObject().put("name", name).put("mime_type", mime)
                     .put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)))
             }
@@ -341,7 +341,7 @@ class KonturActivity : AppCompatActivity() {
                 val json = runCatching { JSONObject(text) }.getOrNull()
                 if (!response.isSuccessful || json == null || !json.optBoolean("ok")) {
                     throw IOException(json?.optString("error")?.takeIf { it.isNotBlank() }
-                        ?: "ошибка сервера \${response.code}")
+                        ?: "ошибка сервера ${response.code}")
                 }
                 json.optInt("failed_files")
             }
