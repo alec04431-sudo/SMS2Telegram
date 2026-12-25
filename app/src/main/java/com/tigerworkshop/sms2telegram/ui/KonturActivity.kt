@@ -34,6 +34,9 @@ import okhttp3.RequestBody
 import okio.BufferedSink
 import okio.source
 import org.json.JSONObject
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import com.tigerworkshop.sms2telegram.data.SettingsRepository
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -262,8 +265,9 @@ class KonturActivity : AppCompatActivity() {
             Toast.makeText(this, "Заполните ФИО пропавшего и контакт для связи", Toast.LENGTH_LONG).show()
             return
         }
-        if (BuildConfig.KONTUR_SERVER_URL.isBlank()) {
-            Toast.makeText(this, "КОНТУР пока не настроен: не задан адрес сервера.", Toast.LENGTH_LONG).show()
+        val settings = SettingsRepository(this).loadSettings()
+        if (settings == null || settings.apiToken.isBlank() || settings.chatId.isBlank()) {
+            Toast.makeText(this, "Сначала настройте адрес Google Apps Script и секрет подключения.", Toast.LENGTH_LONG).show()
             return
         }
         val fields = mapOf(
@@ -296,34 +300,48 @@ class KonturActivity : AppCompatActivity() {
         }
     }
 
-    /** Отправляет заявку на сервер КОНТУР и возвращает число файлов, которые не дошли до администратора. */
+    /** Sends the application and selected files through the shared Apps Script endpoint. */
     private fun sendToServer(fields: Map<String, String>, files: List<Uri>): Result<Int> {
         try {
+            val settings = SettingsRepository(this).loadSettings()
+                ?: throw IOException("Не настроено подключение Google Apps Script")
             val sizes = files.map { fileSize(it) }
-            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 20 МБ")
-            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 39 МБ")
+            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 10 МБ")
+            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 24 МБ")
 
-            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            fields.forEach { (name, value) -> body.addFormDataPart(name, value) }
+            val jsonFiles = org.json.JSONArray()
             files.forEachIndexed { index, uri ->
-                body.addFormDataPart("files", "file_${index + 1}", fileBody(uri))
+                val output = ByteArrayOutputStream()
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = ByteArray(32 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                } ?: throw IOException("не удалось прочитать вложение")
+                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                if (!(mime.startsWith("image/") || mime == "application/pdf")) {
+                    throw IOException("Поддерживаются только фотографии и PDF")
+                }
+                val name = queryDisplayName(uri) ?: "attachment_\${index + 1}"
+                jsonFiles.put(JSONObject().put("name", name).put("mime_type", mime)
+                    .put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)))
             }
-            val client = OkHttpClient.Builder()
-                .callTimeout(5, TimeUnit.MINUTES)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                // Сервер отвечает после того, как перешлёт все файлы администратору.
-                .readTimeout(3, TimeUnit.MINUTES)
+
+            val payload = JSONObject().put("kind", "kontur").put("secret", settings.chatId)
+                .put("fields", JSONObject(fields)).put("files", jsonFiles)
+            val request = Request.Builder().url(settings.apiToken)
+                .post(okhttp3.RequestBody.create("application/json; charset=utf-8".toMediaTypeOrNull(), payload.toString()))
                 .build()
-            val request = Request.Builder()
-                .url("${BuildConfig.KONTUR_SERVER_URL}/requests")
-                .post(body.build())
-                .build()
+            val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.MINUTES)
+                .writeTimeout(3, TimeUnit.MINUTES).readTimeout(3, TimeUnit.MINUTES).build()
             val failedFiles = client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 val json = runCatching { JSONObject(text) }.getOrNull()
                 if (!response.isSuccessful || json == null || !json.optBoolean("ok")) {
-                    val reason = json?.optString("error").orEmpty()
-                    throw IOException(reason.ifBlank { "ошибка сервера ${response.code}" })
+                    throw IOException(json?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "ошибка сервера \${response.code}")
                 }
                 json.optInt("failed_files")
             }
@@ -332,6 +350,11 @@ class KonturActivity : AppCompatActivity() {
             return Result.failure(e)
         }
     }
+
+    private fun queryDisplayName(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
 
     /** Читает файл по частям, чтобы большие вложения не занимали всю память. */
     private fun fileBody(uri: Uri): RequestBody = object : RequestBody() {
@@ -351,7 +374,7 @@ class KonturActivity : AppCompatActivity() {
 
     private companion object {
         // Совпадает с ограничениями в server/handler.js; 1 МБ оставлен на текст заявки.
-        const val MAX_FILE_BYTES = 20L * 1024 * 1024
-        const val MAX_TOTAL_BYTES = 39L * 1024 * 1024
+        const val MAX_FILE_BYTES = 10L * 1024 * 1024
+        const val MAX_TOTAL_BYTES = 24L * 1024 * 1024
     }
 }
