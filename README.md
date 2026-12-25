@@ -22,49 +22,40 @@ Everyone are free to review the code, compile it themselves and use it risk-free
 
 ## How to use
 
-In the next few steps, you will create your own Telegram Bot with official chatbot.
+The app sends both received SMS messages and KONTUR reports through one Google Apps Script web app to one Telegram bot and one destination group.
 
-Therefore your data will not be shared with any third party servers.
+### Step 1: Configure the Telegram bot and group
 
-### Step 1: Create Telegram Bot API Key
+1. Create or choose one Telegram bot using [@BotFather](https://t.me/BotFather).
+2. Add the bot to the destination Telegram group and allow it to send messages.
+3. Obtain the group chat ID (for example, using a trusted Telegram bot that reports chat IDs).
 
-Start a chat with [@BotFather](https://t.me/botfather)
+### Step 2: Configure Google Apps Script
 
-You:
-> /newbot
+1. Open the Google Apps Script project and replace the contents of `Code.gs` with [google-script/Code.gs](google-script/Code.gs).
+2. In **Project Settings → Script Properties**, add:
+   - `APP_SHARED_SECRET`: a long random secret.
+   - `BOT_TOKEN`: the bot token from BotFather.
+   - `TELEGRAM_CHAT_ID`: the destination group ID.
+3. Choose **Deploy → New deployment → Web app**:
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+4. Copy the deployed URL ending in `/exec`. Open it in a browser and confirm the JSON response says `"configured":true`.
 
-BotFather:
-> Alright, a new bot. How are we going to call it? Please choose a name for your bot.
+See [Google Apps Script setup guide](google-script/README.md) for details.
 
-You:
-> SMS2Telegram
+### Step 3: Configure the Android app
 
-BotFather:
-> Good. Now let's choose a username for your bot. It must end in `bot`. Like this, for example: TetrisBot or tetris_bot.
+1. Enter the deployed Apps Script `/exec` URL in the first connection field.
+2. Enter the same `APP_SHARED_SECRET` in the second field.
+3. Tap **Validate and Continue**, then grant SMS permission.
+4. Both SMS messages and KONTUR forms/attachments are sent to the same Telegram group.
 
-You:
-> SMS2TelegramDemoBot
+The bot token and Telegram group ID are kept in Apps Script Script Properties; they are not entered in the Android app.
 
-BotFather:
-> Done! Congratulations on your new bot. You will find it at t.me/SMS2TelegramDemoBot. You can now add a description, about section and profile picture for your bot, see /help for a list of commands. By the way, when you've finished creating your cool bot, ping our Bot Support if you want a better username for it. Just make sure the bot is fully operational before you do this.
+### Attachment limits
 
-> Use this token to access the HTTP API:
-> 8284599999:AAGbDp-Lk1IJFaoH0fuO6skp3rc-XXX_XXX
-> Keep your token secure and store it safely, it can be used by anyone to control your bot.
-
-> For a description of the Bot API, see this page: https://core.telegram.org/bots/api
-
-Now we got the API Token: *8284599999:AAGbDp-Lk1IJFaoH0fuO6skp3rc-XXX_XXX*
-
-### Step 2: App setup
-
-From the previous step, click on the link of your new bot: *t.me/SMS2TelegramDemoBot*, and click on the big "START" button or send any message to it.
-
-Copy the API Token you obtained from previous step into the "Telegram Bot API Key" field.
-
-Click on the "Find Chat ID" button, and select your Telegram username. The "Telegram Chat ID" field will be automatically filled.
-
-Then click on "Validate and Continue" button to verify and complete the setup.
+KONTUR supports up to 10 image/PDF files, up to 10 MiB per file and 24 MiB combined. Apps Script and Telegram have request and execution limits; reduce large photos before attaching them.
 
 ## Download
 
