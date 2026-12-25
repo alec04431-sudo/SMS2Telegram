@@ -182,39 +182,28 @@ class KonturActivity : AppCompatActivity() {
     }
 
     private fun sectionCard(title: String, subtitle: String): LinearLayout {
-        val card = MaterialCardView(this).apply {
-            radius = dp(20).toFloat()
-            cardElevation = dp(1).toFloat()
-            strokeWidth = dp(1)
-            strokeColor = Color.rgb(229, 235, 243)
-            setCardBackgroundColor(Color.WHITE)
-        }
-        val inner = LinearLayout(this).apply {
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(229, 235, 243))
+            }
+            elevation = dp(1).toFloat()
+            addView(TextView(this@KonturActivity).apply {
+                text = title
+                textSize = 17f
+                setTextColor(Color.rgb(25, 43, 64))
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            addView(TextView(this@KonturActivity).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(Color.rgb(112, 128, 148))
+                setPadding(0, dp(4), 0, dp(12))
+            })
         }
-        inner.addView(TextView(this).apply {
-            text = title
-            textSize = 17f
-            setTextColor(Color.rgb(25, 43, 64))
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        inner.addView(TextView(this).apply {
-            text = subtitle
-            textSize = 12f
-            setTextColor(Color.rgb(112, 128, 148))
-            setPadding(0, dp(4), 0, dp(12))
-        })
-        card.addView(inner)
-        // The returned layout is hosted inside a card so its children remain naturally spaced.
-        val wrapper = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(card, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        card.tag = inner
-        return inner
     }
 
     private fun addField(
@@ -226,9 +215,7 @@ class KonturActivity : AppCompatActivity() {
         val layout = TextInputLayout(this).apply {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             hint = hint
-            boxCornerRadii = floatArrayOf(
-                dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat()
-            )
+            setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
             helperText = helper
             setBoxStrokeColor(Color.rgb(194, 207, 222))
             setPadding(0, dp(3), 0, dp(7))
