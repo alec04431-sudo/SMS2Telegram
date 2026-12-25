@@ -337,11 +337,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonValidateAndContinue.isEnabled = false
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = token,
-                    chatId = chatId,
-                    message = getString(R.string.test_message_body)
-                )
+                val result = telegramForwarder.sendTest(url = token, secret = chatId)
 
                 if (result.isSuccess) {
                     // Save settings only when validation passes
@@ -517,11 +513,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonTestMessage.isEnabled = false
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = settings.apiToken,
-                    chatId = settings.chatId,
-                    message = getString(R.string.test_message_body)
-                )
+                val result = telegramForwarder.sendTest(url = settings.apiToken, secret = settings.chatId)
 
                 if (result.isSuccess) {
                     val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
