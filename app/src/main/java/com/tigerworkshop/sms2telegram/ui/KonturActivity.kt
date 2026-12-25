@@ -328,14 +328,22 @@ class KonturActivity : AppCompatActivity() {
             val request = Request.Builder().url(settings.apiToken)
                 .post(okhttp3.RequestBody.create("application/json; charset=utf-8".toMediaTypeOrNull(), payload.toString()))
                 .build()
-            val client = OkHttpClient.Builder().callTimeout(5, TimeUnit.MINUTES)
-                .writeTimeout(3, TimeUnit.MINUTES).readTimeout(3, TimeUnit.MINUTES).build()
-            val failedFiles = client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
+            val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .callTimeout(5, TimeUnit.MINUTES).writeTimeout(3, TimeUnit.MINUTES)
+                .readTimeout(3, TimeUnit.MINUTES).build()
+            var response = client.newCall(request).execute()
+            if (response.code in 301..303) {
+                val redirect = response.header("Location")
+                response.close()
+                if (redirect.isNullOrBlank()) throw IOException("Google Apps Script не вернул адрес ответа")
+                response = client.newCall(Request.Builder().url(redirect).get().build()).execute()
+            }
+            val failedFiles = response.use { result ->
+                val text = result.body?.string().orEmpty()
                 val json = runCatching { JSONObject(text) }.getOrNull()
-                if (!response.isSuccessful || json == null || !json.optBoolean("ok")) {
+                if (!result.isSuccessful || json == null || !json.optBoolean("ok")) {
                     throw IOException(json?.optString("error")?.takeIf { it.isNotBlank() }
-                        ?: "ошибка сервера ${response.code}")
+                        ?: "ошибка сервера ${result.code}")
                 }
                 json.optInt("failed_files")
             }
