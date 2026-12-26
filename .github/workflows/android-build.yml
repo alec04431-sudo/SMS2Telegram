@@ -6,6 +6,7 @@ on:
       - main
       - add-kontur-intake
       - feature/google-apps-script-telegram-bridge
+      - feature/automatic-device-registration
   pull_request:
     branches:
       - main
