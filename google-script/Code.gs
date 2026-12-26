@@ -1,9 +1,9 @@
 /**
  * SMS2Telegram + KONTUR bridge with automatic per-device registration.
  * Script Properties: BOT_TOKEN, TELEGRAM_CHAT_ID.
- * DEVICE_KEYS_JSON is managed automatically by this script.
+ * DEVICE_KEY_<device-id> properties are managed automatically by this script.
  */
-const CONFIG_KEYS = { token: "BOT_TOKEN", chatId: "TELEGRAM_CHAT_ID", devices: "DEVICE_KEYS_JSON" };
+const CONFIG_KEYS = { token: "BOT_TOKEN", chatId: "TELEGRAM_CHAT_ID", devicePrefix: "DEVICE_KEY_" };
 const LIMITS = { messageChars: 3900, maxFiles: 10, maxFileBytes: 9 * 1024 * 1024, maxTotalBytes: 20 * 1024 * 1024 };
 const MAX_DEVICES = 300;
 const MAX_REGISTRATIONS_PER_DAY = 20;
@@ -44,14 +44,15 @@ function registerDevice_(body) {
   lock.waitLock(10000);
   try {
     const props = PropertiesService.getScriptProperties();
-    const devices = JSON.parse(props.getProperty(CONFIG_KEYS.devices) || "{}");
+    const propertyName = CONFIG_KEYS.devicePrefix + deviceId;
+    const existingHash = props.getProperty(propertyName);
     const suppliedKey = String(body.device_key || "");
-    if (devices[deviceId]) {
-      if (suppliedKey && constantTimeEquals_(devices[deviceId].hash, sha256_(suppliedKey)))
+    if (existingHash) {
+      if (suppliedKey && constantTimeEquals_(existingHash, sha256_(suppliedKey)))
         return json_({ ok: true, device_key: suppliedKey, existing: true });
       return json_({ ok: false, error: "Устройство уже зарегистрировано. Сбросьте подключение в приложении.", retryable: false });
     }
-    const count = Object.keys(devices).length;
+    const count = Object.keys(props.getProperties()).filter(function(name) { return name.indexOf(CONFIG_KEYS.devicePrefix) === 0; }).length;
     if (count >= MAX_DEVICES) return json_({ ok: false, error: "Достигнут лимит зарегистрированных устройств", retryable: false });
     const day = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd");
     const dailyKey = "device_registrations_" + day;
@@ -60,8 +61,7 @@ function registerDevice_(body) {
     if (dailyCount >= MAX_REGISTRATIONS_PER_DAY)
       return json_({ ok: false, error: "Достигнут дневной лимит подключений. Попробуйте завтра.", retryable: false });
     const newKey = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
-    devices[deviceId] = { hash: sha256_(newKey), created_at: new Date().toISOString() };
-    props.setProperty(CONFIG_KEYS.devices, JSON.stringify(devices));
+    props.setProperty(propertyName, sha256_(newKey));
     cache.put(dailyKey, String(dailyCount + 1), 86400);
     return json_({ ok: true, device_key: newKey, existing: false });
   } finally {
@@ -71,9 +71,11 @@ function registerDevice_(body) {
 
 function isValidDeviceKey_(key) {
   if (!key) return false;
-  const devices = JSON.parse(PropertiesService.getScriptProperties().getProperty(CONFIG_KEYS.devices) || "{}");
+  const props = PropertiesService.getScriptProperties().getProperties();
   const hash = sha256_(key);
-  return Object.keys(devices).some(function(id) { return constantTimeEquals_(devices[id].hash, hash); });
+  return Object.keys(props).some(function(name) {
+    return name.indexOf(CONFIG_KEYS.devicePrefix) === 0 && constantTimeEquals_(props[name], hash);
+  });
 }
 
 function handleSms_(body, config) {
