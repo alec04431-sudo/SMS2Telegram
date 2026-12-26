@@ -328,9 +328,9 @@ class KonturActivity : AppCompatActivity() {
                     .put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)))
             }
 
-            val payload = JSONObject().put("kind", "kontur").put("device_key", settings.chatId)
+            val payload = JSONObject().put("kind", "kontur").put("device_key", settings.deviceKey)
                 .put("fields", JSONObject(fields)).put("files", jsonFiles)
-            val request = Request.Builder().url(settings.apiToken)
+            val request = Request.Builder().url(settings.url)
                 .post(okhttp3.RequestBody.create("application/json; charset=utf-8".toMediaTypeOrNull(), payload.toString()))
                 .build()
             val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
