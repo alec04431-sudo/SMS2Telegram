@@ -261,7 +261,7 @@ class KonturActivity : AppCompatActivity() {
         }
         val settings = SettingsRepository(this).loadSettings()
         if (settings == null || settings.apiToken.isBlank() || settings.chatId.isBlank()) {
-            Toast.makeText(this, "Сначала настройте адрес Google Apps Script и секрет подключения.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Сначала подключите приложение на главном экране.", Toast.LENGTH_LONG).show()
             return
         }
         val fields = mapOf(
@@ -328,7 +328,7 @@ class KonturActivity : AppCompatActivity() {
                     .put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)))
             }
 
-            val payload = JSONObject().put("kind", "kontur").put("secret", settings.chatId)
+            val payload = JSONObject().put("kind", "kontur").put("device_key", settings.chatId)
                 .put("fields", JSONObject(fields)).put("files", jsonFiles)
             val request = Request.Builder().url(settings.apiToken)
                 .post(okhttp3.RequestBody.create("application/json; charset=utf-8".toMediaTypeOrNull(), payload.toString()))
