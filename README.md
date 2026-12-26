@@ -32,26 +32,17 @@ The app sends both received SMS messages and KONTUR reports through one Google A
 
 ### Step 2: Configure Google Apps Script
 
-1. Open the Google Apps Script project and replace the contents of `Code.gs` with [google-script/Code.gs](google-script/Code.gs).
-2. In **Project Settings → Script Properties**, add:
-   - `APP_SHARED_SECRET`: a long random secret.
-   - `BOT_TOKEN`: the bot token from BotFather.
-   - `TELEGRAM_CHAT_ID`: the destination group ID.
-3. Choose **Deploy → New deployment → Web app**:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-4. Copy the deployed URL ending in `/exec`. Open it in a browser and confirm the JSON response says `"configured":true`.
+1. Replace `Code.gs` with [google-script/Code.gs](google-script/Code.gs).
+2. In Script Properties keep `BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Remove the old `APP_SHARED_SECRET` after the new deployment is active.
+3. Deploy as a web app: Execute as **Me**, access **Anyone**. When updating the existing deployment, choose **New version**.
+4. Keep the existing /exec URL.
 
-See [Google Apps Script setup guide](google-script/README.md) for details.
+### Step 3: Connect Android devices
 
-### Step 3: Configure the Android app
-
-1. Enter the deployed Apps Script `/exec` URL in the first connection field.
-2. Enter the same `APP_SHARED_SECRET` in the second field.
-3. Tap **Validate and Continue**, then grant SMS permission.
-4. Both SMS messages and KONTUR forms/attachments are sent to the same Telegram group.
-
-The bot token and Telegram group ID are kept in Apps Script Script Properties; they are not entered in the Android app.
+1. Install the app and tap **Подключить устройство**.
+2. The administrator receives an approval link in the configured private Telegram chat.
+3. Open the link only for a recognized device. The app completes pairing automatically.
+4. Grant Android SMS permission. Each installation receives its own revocable key; no shared secret is entered in the app.
 
 ### Attachment limits
 
