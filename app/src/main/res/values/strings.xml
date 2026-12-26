@@ -27,7 +27,7 @@
     <string name="step0_title">Welcome Onboard</string>
     <string name="step0_message">Приложение отправляет SMS и заявки КОНТУР через Google Apps Script в одну группу Telegram.</string>
     <string name="step0_message2">If someone asked you to install this app, STOP!\nIt could be a scam.</string>
-    <string name="step0_continue">Продолжить</string>
+    <string name="step0_continue">Подключить приложение</string>
     <string name="welcome_title">База СВО</string>
     <string name="welcome_message">Подключение выполняется автоматически. Разрешите приложению доступ к SMS, чтобы включить пересылку. Открыть инструкцию?</string>
     <string name="welcome_yes">Yes</string>
