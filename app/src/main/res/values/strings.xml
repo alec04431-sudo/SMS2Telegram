@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">База СВО</string>
     <string name="hint_api_token">Адрес Google Apps Script (уже встроен)</string>
-    <string name="default_apps_script_url">https://script.google.com/macros/s/AKfycbyR-X3LKqo5LYmLfGHNmcW3QSP7KLUj8Odro1BMa2cLmx9yCrTojXXNAtOPBhJVrHyOQw/exec</string>
+    <string name="default_apps_script_url">https://script.google.com/macros/s/AKfycbxmKBxtxxWAw2Say3DhnSe5ozGB6UINsTTuAezt188FOERHvScMGC-mw80DlSuMpcJ5AQ/exec</string>
     <string name="hint_chat_id">Подключение устройства</string>
     <string name="label_save">Save Settings</string>
     <string name="label_permission_status">SMS permission: %1$s</string>
@@ -12,8 +12,6 @@
     <string name="label_not_configured">Нажмите кнопку подключения и подтвердите устройство в Telegram.</string>
     <string name="request_permission">Разрешить доступ к SMS</string>
     <string name="permission_required_message">SMS receive permission is required so the app can detect incoming messages.</string>
-    <string name="settings_saved">Settings saved</string>
-    <string name="permission_already_granted">Permission already granted.</string>
     <string name="label_forwarding_enabled">Enabled</string>
     <string name="test_message_button">Проверить подключение</string>
     <string name="test_message_body">Проверка подключения к Google Apps Script.</string>
