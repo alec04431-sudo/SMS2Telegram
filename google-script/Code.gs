@@ -17,7 +17,8 @@ function doGet(e) {
 
 function doPost(e) {
   try {
-    if (e && e.parameter && e.parameter.confirm === "yes") return approveDevice_(String(e.parameter.approve || ""), String(e.parameter.ticket || ""));\n    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (e && e.parameter && e.parameter.confirm === "yes") return approveDevice_(String(e.parameter.approve || ""), String(e.parameter.ticket || ""));
+    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     const config = getConfig_();
     if (!config.token || !config.chatId) return json_({ ok: false, error: "Telegram bot is not configured", retryable: false });
     switch (String(body.kind || "")) {
