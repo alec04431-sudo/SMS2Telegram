@@ -34,13 +34,13 @@
     <string name="welcome_no">No</string>
     <string name="forwarding_enabled">Пересылка включена.</string>
     <string name="forwarding_disabled">Forwarding disabled.</string>
-    <string name="step1_title">Шаг 1: Подключение Google Apps Script</string>
-    <string name="step1_description">Адрес сервера уже встроен. Нажмите кнопку подключения. Администратор подтвердит устройство в Telegram.</string>
+    <string name="step1_title">Шаг 1: Подключение устройства</string>
+    <string name="step1_description">Нажмите кнопку. В личный Telegram администратора придёт запрос. После подтверждения приложение подключится автоматически.</string>
     <string name="step1_completed">Google Apps Script подключён</string>
     <string name="step2_title">Шаг 2: Разрешите доступ к SMS</string>
     <string name="step2_description">Разрешите доступ к SMS, чтобы приложение могло пересылать входящие сообщения через Google Apps Script.</string>
     <string name="step2_completed">We are all set, Enjoy!</string>
-    <string name="label_validate_and_continue">Проверить и продолжить</string>
+    <string name="label_validate_and_continue">Подключить устройство</string>
     <string name="button_get_chat_id">Проверить URL</string>
     <string name="button_get_chat_id_loading">Проверяем...</string>
     <string name="helper_chat_id">Запрос будет отправлен администратору в Telegram для подтверждения.</string>
