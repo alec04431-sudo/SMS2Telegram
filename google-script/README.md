@@ -4,41 +4,30 @@ This project receives SMS and KONTUR applications from the Android app and forwa
 
 ## 1. Configure Script Properties
 
-In the Apps Script editor open Project Settings (gear) -> Script Properties and add:
+In Apps Script open Project Settings -> Script Properties and add:
 
 | Property | Value |
 |---|---|
-| APP_SHARED_SECRET | A long random secret you create |
 | BOT_TOKEN | Your Telegram bot token |
-| TELEGRAM_CHAT_ID | The destination group/chat ID |
+| TELEGRAM_CHAT_ID | The destination private chat ID |
 
-Do not put the bot token in the Android app or commit it to GitHub. Add the bot to the Telegram group and grant it permission to send messages.
+Do not put the bot token or chat ID in the Android app or commit them to GitHub. Keep them private in Script Properties.
 
-## 2. Add the script
+## 2. Deploy the script
 
-Replace the default contents of Code.gs with the code in this folder's Code.gs, then save.
-
-## 3. Deploy as a web app
-
-Choose Deploy -> New deployment -> Web app:
+Replace Code.gs with the code in this folder, save, then Deploy -> New deployment -> Web app:
 - Execute as: Me
 - Who has access: Anyone
 
-Copy the deployed URL ending in /exec. Do not use the editor URL.
+Copy the deployed URL ending in /exec and place it in the app's built-in `default_apps_script_url` resource when changing servers. The existing app build already contains the current endpoint.
 
-Open the deployed URL in a browser. It should return JSON with the service name and configured:true.
+## 3. Automatic device registration
 
-## 4. Configure the Android app
+On the first connection, the Android app sends a random installation ID. The script creates a unique random device key, stores only its SHA-256 hash in the `DEVICE_KEYS_JSON` Script Property, and returns the key to that installation. The app saves the key locally. SMS, test messages and KONTUR submissions use that device key; users never enter `APP_SHARED_SECRET`.
 
-The Android app setup screen expects:
-- Google Apps Script /exec URL in the URL field.
-- The same APP_SHARED_SECRET in the secret field.
+The script allows up to 300 registered devices and 20 new registrations per UTC day. These limits reduce accidental or automated enrollment but do not authenticate users or fully prevent abuse because the registration endpoint is public. For distribution beyond a trusted group, add an invitation/approval mechanism or authenticated sign-in. To revoke a device, remove its entry from `DEVICE_KEYS_JSON` in Script Properties. Existing installations with the old shared-secret build must update to the new APK and register again.
 
-The bot token and Telegram group ID remain only in Script Properties.
-
-The shared secret is stored in the app's private storage (SharedPreferences), not in the APK source. It may still be exposed on a rooted or compromised device. Rotate it if you believe it has been exposed.
-
-## 5. Supported requests and attachment limits
+## 4. Supported requests and attachment limits
 
 - SMS messages and test messages are sent through this endpoint.
 - KONTUR applications support up to 10 image/PDF attachments.
@@ -46,7 +35,3 @@ The shared secret is stored in the app's private storage (SharedPreferences), no
 - A failed attachment is reported in Telegram; the application reports the number of failed files.
 
 Google Apps Script and Telegram have request/runtime limits. For very large media, reduce image size before attaching.
-
-## Security notes
-
-The web app is publicly reachable because Google Apps Script web apps require a public access setting for unauthenticated Android clients. Every request is checked against APP_SHARED_SECRET. This is a shared app credential, not a substitute for user-specific authentication. Anyone who extracts it from the APK could submit requests; rotate it in Script Properties and rebuild the APK if compromised.
