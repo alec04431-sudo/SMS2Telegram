@@ -23,9 +23,9 @@ Copy the deployed URL ending in /exec and place it in the app's built-in `defaul
 
 ## 3. Automatic device registration
 
-On the first connection, the Android app sends a random installation ID. The script creates a unique random device key, stores only its SHA-256 hash in the `DEVICE_KEYS_JSON` Script Property, and returns the key to that installation. The app saves the key locally. SMS, test messages and KONTUR submissions use that device key; users never enter `APP_SHARED_SECRET`.
+On the first connection, the Android app sends a random installation ID. The script creates a unique random device key, stores only its SHA-256 hash in a `DEVICE_KEY_<device-id>` Script Property, and returns the key to that installation. The app saves the key locally. SMS, test messages and KONTUR submissions use that device key; users never enter `APP_SHARED_SECRET`.
 
-The script allows up to 300 registered devices and 20 new registrations per UTC day. These limits reduce accidental or automated enrollment but do not authenticate users or fully prevent abuse because the registration endpoint is public. For distribution beyond a trusted group, add an invitation/approval mechanism or authenticated sign-in. To revoke a device, remove its entry from `DEVICE_KEYS_JSON` in Script Properties. Existing installations with the old shared-secret build must update to the new APK and register again.
+The script allows up to 300 registered devices and 20 new registrations per UTC day. These limits reduce accidental or automated enrollment but do not authenticate users or fully prevent abuse because the registration endpoint is public. For distribution beyond a trusted group, add an invitation/approval mechanism or authenticated sign-in. To revoke a device, remove its `DEVICE_KEY_<device-id>` property in Script Properties. Existing installations with the old shared-secret build must update to the new APK and register again.
 
 ## 4. Supported requests and attachment limits
 
