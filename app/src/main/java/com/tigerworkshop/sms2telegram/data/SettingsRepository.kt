@@ -9,13 +9,13 @@ class SettingsRepository(context: Context) {
     fun saveSettings(token: String, chatId: String) {
         prefs.edit {
             putString(KEY_API_TOKEN, token.trim())
-            putString(KEY_CHAT_ID, chatId.trim())
+            putString(KEY_CHAT_ID, "device:" + chatId.trim())
         }
     }
 
     fun loadSettings(): TelegramSettings? {
         val token = prefs.getString(KEY_API_TOKEN, null)?.takeIf { it.isNotBlank() }
-        val chatId = prefs.getString(KEY_CHAT_ID, null)?.takeIf { it.isNotBlank() }
+        val storedKey = prefs.getString(KEY_CHAT_ID, null)?.takeIf { it.startsWith("device:") }\n        val chatId = storedKey?.removePrefix("device:")?.takeIf { it.isNotBlank() }
         return if (token != null && chatId != null) {
             TelegramSettings(token, chatId)
         } else {
