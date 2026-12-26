@@ -21,6 +21,7 @@ class SettingsRepository(context: Context) {
         prefs.edit {
             putString(KEY_API_TOKEN, url.trim())
             putString(KEY_DEVICE_KEY, deviceKey.trim())
+            remove(KEY_CHAT_ID)
         }
     }
 
@@ -35,6 +36,7 @@ class SettingsRepository(context: Context) {
             remove(KEY_DEVICE_KEY)
             remove(KEY_DEVICE_ID)
             remove(KEY_CHAT_ID)
+            remove(KEY_API_TOKEN)
         }
     }
 
@@ -47,7 +49,7 @@ class SettingsRepository(context: Context) {
     fun isShowSimNameEnabled(): Boolean = prefs.getBoolean(KEY_SHOW_SIM_NAME, false)
     fun setShowSimNameEnabled(enabled: Boolean) { prefs.edit { putBoolean(KEY_SHOW_SIM_NAME, enabled) } }
 
-    data class TelegramSettings(val apiToken: String, val chatId: String)
+    data class TelegramSettings(val url: String, val deviceKey: String)
 
     companion object {
         private const val PREFS_NAME = "sms_forwarder_prefs"
