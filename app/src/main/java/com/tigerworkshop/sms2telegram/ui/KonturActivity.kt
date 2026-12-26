@@ -1,6 +1,7 @@
 package com.tigerworkshop.sms2telegram.ui
 
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -216,9 +217,12 @@ class KonturActivity : AppCompatActivity() {
         val layout = TextInputLayout(this).apply {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             this.hint = hint
+            // Keep field labels and helper text readable before the user taps a field.
+            setDefaultHintTextColor(ColorStateList.valueOf(Color.rgb(82, 101, 123)))
+            setHelperTextColor(ColorStateList.valueOf(Color.rgb(100, 116, 139)))
             setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
             helperText = helper
-            setBoxStrokeColor(Color.rgb(194, 207, 222))
+            setBoxStrokeColor(Color.rgb(160, 174, 192))
             setPadding(0, dp(3), 0, dp(7))
         }
         val edit = TextInputEditText(layout.context).apply {
