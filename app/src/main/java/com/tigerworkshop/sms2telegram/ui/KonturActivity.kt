@@ -260,7 +260,7 @@ class KonturActivity : AppCompatActivity() {
             return
         }
         val settings = SettingsRepository(this).loadSettings()
-        if (settings == null || settings.apiToken.isBlank() || settings.chatId.isBlank()) {
+        if (settings == null || settings.url.isBlank() || settings.deviceKey.isBlank()) {
             Toast.makeText(this, "Сначала подключите приложение на главном экране.", Toast.LENGTH_LONG).show()
             return
         }
