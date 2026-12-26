@@ -2,68 +2,61 @@ package com.tigerworkshop.sms2telegram.data
 
 import android.content.Context
 import androidx.core.content.edit
+import java.util.UUID
 
 class SettingsRepository(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun saveSettings(token: String, chatId: String) {
+    fun ensureDeviceId(): String {
+        val existing = prefs.getString(KEY_DEVICE_ID, null)?.takeIf { it.isNotBlank() }
+        if (existing != null) return existing
+        val created = UUID.randomUUID().toString()
+        prefs.edit { putString(KEY_DEVICE_ID, created) }
+        return created
+    }
+
+    fun loadDeviceKey(): String? = prefs.getString(KEY_DEVICE_KEY, null)?.takeIf { it.isNotBlank() }
+
+    fun saveSettings(url: String, deviceKey: String) {
         prefs.edit {
-            putString(KEY_API_TOKEN, token.trim())
-            putString(KEY_CHAT_ID, chatId.trim())
+            putString(KEY_API_TOKEN, url.trim())
+            putString(KEY_DEVICE_KEY, deviceKey.trim())
+            remove(KEY_CHAT_ID)
         }
     }
 
     fun loadSettings(): TelegramSettings? {
-        val token = prefs.getString(KEY_API_TOKEN, null)?.takeIf { it.isNotBlank() }
-        val chatId = prefs.getString(KEY_CHAT_ID, null)?.takeIf { it.isNotBlank() }
-        return if (token != null && chatId != null) {
-            TelegramSettings(token, chatId)
-        } else {
-            null
+        val url = prefs.getString(KEY_API_TOKEN, null)?.takeIf { it.isNotBlank() }
+        val deviceKey = loadDeviceKey()
+        return if (url != null && deviceKey != null) TelegramSettings(url, deviceKey) else null
+    }
+
+    fun clearDeviceRegistration() {
+        prefs.edit {
+            remove(KEY_DEVICE_KEY)
+            remove(KEY_DEVICE_ID)
+            remove(KEY_CHAT_ID)
+            remove(KEY_API_TOKEN)
         }
     }
 
     fun isFirstLaunch(): Boolean = prefs.getBoolean(KEY_FIRST_LAUNCH, true)
-
-    fun setFirstLaunch(isFirstLaunch: Boolean) {
-        prefs.edit {
-            putBoolean(KEY_FIRST_LAUNCH, isFirstLaunch)
-        }
-    }
-
-    fun saveLastForwardStatus(status: String) {
-        prefs.edit {
-            putString(KEY_LAST_STATUS, status)
-        }
-    }
-
+    fun setFirstLaunch(isFirstLaunch: Boolean) { prefs.edit { putBoolean(KEY_FIRST_LAUNCH, isFirstLaunch) } }
+    fun saveLastForwardStatus(status: String) { prefs.edit { putString(KEY_LAST_STATUS, status) } }
     fun loadLastForwardStatus(): String? = prefs.getString(KEY_LAST_STATUS, null)
-
     fun isForwardingEnabled(): Boolean = prefs.getBoolean(KEY_FORWARDING_ENABLED, true)
-
-    fun setForwardingEnabled(enabled: Boolean) {
-        prefs.edit {
-            putBoolean(KEY_FORWARDING_ENABLED, enabled)
-        }
-    }
-
+    fun setForwardingEnabled(enabled: Boolean) { prefs.edit { putBoolean(KEY_FORWARDING_ENABLED, enabled) } }
     fun isShowSimNameEnabled(): Boolean = prefs.getBoolean(KEY_SHOW_SIM_NAME, false)
+    fun setShowSimNameEnabled(enabled: Boolean) { prefs.edit { putBoolean(KEY_SHOW_SIM_NAME, enabled) } }
 
-    fun setShowSimNameEnabled(enabled: Boolean) {
-        prefs.edit {
-            putBoolean(KEY_SHOW_SIM_NAME, enabled)
-        }
-    }
-
-    data class TelegramSettings(
-        val apiToken: String,
-        val chatId: String
-    )
+    data class TelegramSettings(val url: String, val deviceKey: String)
 
     companion object {
         private const val PREFS_NAME = "sms_forwarder_prefs"
         private const val KEY_API_TOKEN = "api_token"
         private const val KEY_CHAT_ID = "chat_id"
+        private const val KEY_DEVICE_ID = "device_id"
+        private const val KEY_DEVICE_KEY = "device_key"
         private const val KEY_LAST_STATUS = "last_forward_status"
         private const val KEY_FORWARDING_ENABLED = "forwarding_enabled"
         private const val KEY_FIRST_LAUNCH = "first_launch"

@@ -133,16 +133,14 @@ class MainActivity : AppCompatActivity() {
     private fun initWizardInitialStep() {
         val settings = settingsRepository.loadSettings()
         val hasSettings = settings != null
-        if (hasSettings) {
-            binding.inputToken.setText(settings!!.apiToken)
-            binding.inputChatId.setText(settings.chatId)
-        }
+        // The endpoint is built in; device registration is automatic.
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
+        binding.inputChatId.setText("")
         binding.buttonGetChatId.isEnabled = !binding.inputToken.text.isNullOrBlank()
 
         val hasPermission = hasSmsPermission()
         val initialStep = when {
-            settingsRepository.isFirstLaunch() -> WizardStep.STEP0_WELCOME
-            !hasSettings -> WizardStep.STEP1_CONFIG
+            settingsRepository.isFirstLaunch() || !hasSettings -> WizardStep.STEP0_WELCOME
             !hasPermission -> WizardStep.STEP2_PERMISSION
             else -> WizardStep.STEP3_SUMMARY
         }
@@ -153,7 +151,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openHowToUsePage() {
-        val uri = "https://github.com/imTigger/SMS2Telegram/tree/main?tab=readme-ov-file#how-to-use".toUri()
+        val uri = "https://github.com/alec04431-sudo/SMS2Telegram/blob/feature/google-apps-script-telegram-bridge/google-script/README.md".toUri()
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
@@ -206,7 +204,7 @@ class MainActivity : AppCompatActivity() {
     private fun bindListeners() {
         binding.buttonStep0Continue.setOnClickListener {
             settingsRepository.setFirstLaunch(false)
-            showStep(WizardStep.STEP1_CONFIG)
+            validateAndContinue()
         }
 
         // Step 1 button: validate & continue
@@ -313,76 +311,42 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun validateAndContinue() {
-        val token = binding.inputToken.text?.toString()?.trim().orEmpty()
-        val chatId = binding.inputChatId.text?.toString()?.trim().orEmpty()
-
-        var hasError = false
-
-        if (token.isBlank()) {
-            binding.inputLayoutToken.error = getString(R.string.hint_api_token)
-            hasError = true
-        } else {
-            binding.inputLayoutToken.error = null
-        }
-
-        if (chatId.isBlank()) {
-            binding.inputLayoutChatId.error = getString(R.string.error_chat_id_required)
-            hasError = true
-        } else {
-            binding.inputLayoutChatId.error = null
-        }
-
-        if (hasError) return
-
+        val url = getString(R.string.default_apps_script_url)
         lifecycleScope.launch {
             binding.buttonValidateAndContinue.isEnabled = false
+            binding.buttonStep0Continue.isEnabled = false
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = token,
-                    chatId = chatId,
-                    message = getString(R.string.test_message_body)
-                )
-
-                if (result.isSuccess) {
-                    // Save settings only when validation passes
-                    settingsRepository.saveSettings(token, chatId)
-                    val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
-                    settingsRepository.saveLastForwardStatus(successText)
-                    if (pendingMessageOutbox.pendingCount() > 0 && settingsRepository.isForwardingEnabled()) {
-                        TelegramDeliveryWorker.enqueue(this@MainActivity)
-                    }
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.step1_completed),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
+                val deviceId = settingsRepository.ensureDeviceId()
+                val registration = telegramForwarder.registerDevice(url, deviceId, settingsRepository.loadDeviceKey())
+                if (registration.isFailure) {
+                    val error = registration.exceptionOrNull()?.localizedMessage ?: "ошибка регистрации"
+                    settingsRepository.saveLastForwardStatus(timeFormatter.format(Date()) + " " + error)
+                    Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
                     updateLastStatus()
-
-                    // Proceed to next step depending on permission state
-                    if (hasSmsPermission()) {
-                        showStep(WizardStep.STEP3_SUMMARY)
-                    } else {
-                        showStep(WizardStep.STEP2_PERMISSION)
-                    }
-                } else {
-                    val errorMessage = result.exceptionOrNull()?.localizedMessage ?: "unknown error"
-                    val errorText = timeFormatter.format(Date()) + " " + getString(
-                        R.string.test_message_error,
-                        errorMessage
-                    )
-                    settingsRepository.saveLastForwardStatus(errorText)
-                    Toast.makeText(this@MainActivity, errorMessage, Toast.LENGTH_LONG).show()
-                    updateLastStatus()
+                    return@launch
                 }
+                val deviceKey = registration.getOrThrow()
+                settingsRepository.saveSettings(url, deviceKey)
+                val test = telegramForwarder.sendTest(url, deviceKey)
+                if (test.isFailure) {
+                    val error = test.exceptionOrNull()?.localizedMessage ?: "ошибка проверки"
+                    Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                settingsRepository.setForwardingEnabled(true)
+                settingsRepository.saveLastForwardStatus(timeFormatter.format(Date()) + " " + getString(R.string.test_message_success))
+                if (pendingMessageOutbox.pendingCount() > 0) TelegramDeliveryWorker.enqueue(this@MainActivity)
+                Toast.makeText(this@MainActivity, getString(R.string.step1_completed), Toast.LENGTH_SHORT).show()
+                updateLastStatus()
+                if (hasSmsPermission()) showStep(WizardStep.STEP3_SUMMARY) else showStep(WizardStep.STEP2_PERMISSION)
             } finally {
                 binding.buttonValidateAndContinue.isEnabled = true
+                binding.buttonStep0Continue.isEnabled = true
             }
         }
     }
 
-    private fun showResetConfirmation() {
+    private fun showResetConfirmation()() {
         AlertDialog.Builder(this)
             .setTitle(R.string.reset_confirm_title)
             .setMessage(R.string.reset_confirm_message)
@@ -440,14 +404,14 @@ class MainActivity : AppCompatActivity() {
     private fun resetApp() {
         // Clear stored settings and status
         settingsRepository.setFirstLaunch(true)
-        settingsRepository.saveSettings("", "")
+        settingsRepository.clearDeviceRegistration()
         settingsRepository.saveLastForwardStatus("")
         settingsRepository.setForwardingEnabled(false)
         settingsRepository.setShowSimNameEnabled(false)
         pendingMessageOutbox.clear()
         TelegramDeliveryWorker.cancel(this)
 
-        binding.inputToken.setText("")
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
         binding.inputChatId.setText("")
         binding.switchForwarding.isChecked = false
         binding.switchShowSimName.isChecked = false
@@ -517,11 +481,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonTestMessage.isEnabled = false
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = settings.apiToken,
-                    chatId = settings.chatId,
-                    message = getString(R.string.test_message_body)
-                )
+                val result = telegramForwarder.sendTest(url = settings.url, deviceKey = settings.deviceKey)
 
                 if (result.isSuccess) {
                     val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)

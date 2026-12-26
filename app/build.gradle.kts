@@ -3,15 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val konturServerUrl = providers.gradleProperty("KONTUR_SERVER_URL")
-    .orElse(providers.environmentVariable("KONTUR_SERVER_URL"))
-    .getOrElse("")
-    .trim()
-    .trimEnd('/')
-require(konturServerUrl.isEmpty() || Regex("https://[A-Za-z0-9.:/_-]+").matches(konturServerUrl)) {
-    "KONTUR_SERVER_URL must be an https:// address"
-}
-
 android {
     namespace = "com.tigerworkshop.sms2telegram"
     compileSdk = 36
@@ -20,13 +11,11 @@ android {
         applicationId = "com.tigerworkshop.sms2telegram"
         minSdk = 21
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.1"
+        versionCode = 9
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Public address of the server from /server. Bot credentials live only on that server.
-        buildConfigField("String", "KONTUR_SERVER_URL", "\"$konturServerUrl\"")
     }
 
     buildTypes {

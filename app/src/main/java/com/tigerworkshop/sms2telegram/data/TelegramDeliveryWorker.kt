@@ -49,9 +49,10 @@ class TelegramDeliveryWorker(
         while (true) {
             val pendingMessage = outbox.peekOldest() ?: break
             val sendResult = telegramForwarder.sendMessage(
-                token = settings.apiToken,
-                chatId = settings.chatId,
-                message = pendingMessage.message
+                url = settings.url,
+                deviceKey = settings.deviceKey,
+                message = pendingMessage.message,
+                messageId = pendingMessage.id
             )
 
             if (sendResult.isSuccess) {

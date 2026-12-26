@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - add-kontur-intake
+      - feature/google-apps-script-telegram-bridge
+      - feature/automatic-device-registration
   pull_request:
     branches:
       - main
@@ -41,8 +43,6 @@ jobs:
           unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
 
       - name: Build debug APK
-        env:
-          KONTUR_SERVER_URL: ${{ vars.KONTUR_SERVER_URL }}
         run: |
           "$RUNNER_TEMP/gradle-8.13/bin/gradle" :app:assembleDebug
 

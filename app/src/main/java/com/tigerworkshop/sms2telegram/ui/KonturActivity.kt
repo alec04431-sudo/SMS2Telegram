@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -21,19 +20,17 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.tigerworkshop.sms2telegram.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody
-import okio.BufferedSink
-import okio.source
 import org.json.JSONObject
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import com.tigerworkshop.sms2telegram.data.SettingsRepository
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -262,8 +259,9 @@ class KonturActivity : AppCompatActivity() {
             Toast.makeText(this, "Заполните ФИО пропавшего и контакт для связи", Toast.LENGTH_LONG).show()
             return
         }
-        if (BuildConfig.KONTUR_SERVER_URL.isBlank()) {
-            Toast.makeText(this, "КОНТУР пока не настроен: не задан адрес сервера.", Toast.LENGTH_LONG).show()
+        val settings = SettingsRepository(this).loadSettings()
+        if (settings == null || settings.url.isBlank() || settings.deviceKey.isBlank()) {
+            Toast.makeText(this, "Сначала подключите приложение на главном экране.", Toast.LENGTH_LONG).show()
             return
         }
         val fields = mapOf(
@@ -296,34 +294,61 @@ class KonturActivity : AppCompatActivity() {
         }
     }
 
-    /** Отправляет заявку на сервер КОНТУР и возвращает число файлов, которые не дошли до администратора. */
+    /** Sends the application and selected files through the shared Apps Script endpoint. */
     private fun sendToServer(fields: Map<String, String>, files: List<Uri>): Result<Int> {
         try {
+            val settings = SettingsRepository(this).loadSettings()
+                ?: throw IOException("Не настроено подключение Google Apps Script")
             val sizes = files.map { fileSize(it) }
-            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 20 МБ")
-            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 39 МБ")
+            if (sizes.any { it > MAX_FILE_BYTES }) throw IOException("один файл может быть до 9 МБ")
+            if (sizes.sum() > MAX_TOTAL_BYTES) throw IOException("все файлы вместе могут быть до 20 МБ")
 
-            val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            fields.forEach { (name, value) -> body.addFormDataPart(name, value) }
+            val jsonFiles = org.json.JSONArray()
+            var actualTotalBytes = 0L
             files.forEachIndexed { index, uri ->
-                body.addFormDataPart("files", "file_${index + 1}", fileBody(uri))
+                val output = ByteArrayOutputStream()
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = ByteArray(32 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                } ?: throw IOException("не удалось прочитать вложение")
+                actualTotalBytes += output.size().toLong()
+                if (output.size().toLong() > MAX_FILE_BYTES || actualTotalBytes > MAX_TOTAL_BYTES) {
+                    throw IOException("Размер вложений превышает допустимый лимит")
+                }
+                val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+                if (!(mime.startsWith("image/") || mime == "application/pdf")) {
+                    throw IOException("Поддерживаются только фотографии и PDF")
+                }
+                val name = queryDisplayName(uri) ?: "attachment_${index + 1}"
+                jsonFiles.put(JSONObject().put("name", name).put("mime_type", mime)
+                    .put("data", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)))
             }
-            val client = OkHttpClient.Builder()
-                .callTimeout(5, TimeUnit.MINUTES)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                // Сервер отвечает после того, как перешлёт все файлы администратору.
-                .readTimeout(3, TimeUnit.MINUTES)
+
+            val payload = JSONObject().put("kind", "kontur").put("device_key", settings.deviceKey)
+                .put("fields", JSONObject(fields)).put("files", jsonFiles)
+            val request = Request.Builder().url(settings.url)
+                .post(okhttp3.RequestBody.create("application/json; charset=utf-8".toMediaTypeOrNull(), payload.toString()))
                 .build()
-            val request = Request.Builder()
-                .url("${BuildConfig.KONTUR_SERVER_URL}/requests")
-                .post(body.build())
-                .build()
-            val failedFiles = client.newCall(request).execute().use { response ->
-                val text = response.body?.string().orEmpty()
+            val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .callTimeout(5, TimeUnit.MINUTES).writeTimeout(3, TimeUnit.MINUTES)
+                .readTimeout(3, TimeUnit.MINUTES).build()
+            var response = client.newCall(request).execute()
+            if (response.code in 301..303) {
+                val redirect = response.header("Location")
+                response.close()
+                if (redirect.isNullOrBlank()) throw IOException("Google Apps Script не вернул адрес ответа")
+                response = client.newCall(Request.Builder().url(redirect).get().build()).execute()
+            }
+            val failedFiles = response.use { result ->
+                val text = result.body?.string().orEmpty()
                 val json = runCatching { JSONObject(text) }.getOrNull()
-                if (!response.isSuccessful || json == null || !json.optBoolean("ok")) {
-                    val reason = json?.optString("error").orEmpty()
-                    throw IOException(reason.ifBlank { "ошибка сервера ${response.code}" })
+                if (!result.isSuccessful || json == null || !json.optBoolean("ok")) {
+                    throw IOException(json?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "ошибка сервера ${result.code}")
                 }
                 json.optInt("failed_files")
             }
@@ -333,16 +358,10 @@ class KonturActivity : AppCompatActivity() {
         }
     }
 
-    /** Читает файл по частям, чтобы большие вложения не занимали всю память. */
-    private fun fileBody(uri: Uri): RequestBody = object : RequestBody() {
-        override fun contentType(): MediaType? = contentResolver.getType(uri)?.toMediaTypeOrNull()
-
-        override fun writeTo(sink: BufferedSink) {
-            val input = contentResolver.openInputStream(uri)
-                ?: throw IOException("не удалось прочитать вложение")
-            input.source().use { sink.writeAll(it) }
+    private fun queryDisplayName(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
         }
-    }
 
     private fun fileSize(uri: Uri): Long =
         contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
@@ -350,8 +369,8 @@ class KonturActivity : AppCompatActivity() {
         } ?: 0L
 
     private companion object {
-        // Совпадает с ограничениями в server/handler.js; 1 МБ оставлен на текст заявки.
-        const val MAX_FILE_BYTES = 20L * 1024 * 1024
-        const val MAX_TOTAL_BYTES = 39L * 1024 * 1024
+        // Ограничения согласованы с Google Apps Script и лимитами отправки Telegram.
+        const val MAX_FILE_BYTES = 9L * 1024 * 1024
+        const val MAX_TOTAL_BYTES = 20L * 1024 * 1024
     }
 }

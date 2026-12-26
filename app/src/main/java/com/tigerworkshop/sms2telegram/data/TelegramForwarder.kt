@@ -2,131 +2,70 @@ package com.tigerworkshop.sms2telegram.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
-class TelegramForwarder(
-    private val client: OkHttpClient = defaultClient
-) {
-
-    suspend fun sendMessage(
-        token: String,
-        chatId: String,
-        message: String
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        val safeMessage = message.take(MAX_MESSAGE_LENGTH)
-        val url = "https://api.telegram.org/bot${token}/sendMessage"
-        val body = FormBody.Builder()
-            .add("chat_id", chatId)
-            .add("text", safeMessage)
-            .build()
-
-        val request = Request.Builder()
-            .url(url)
-            .post(body)
-            .build()
-
-        return@withContext try {
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    Result.success(Unit)
-                } else {
-                    Result.failure(
-                        TelegramApiException(
-                            statusCode = response.code,
-                            message = response.message.ifBlank { "Telegram API error ${response.code}" }
-                        )
-                    )
-                }
-            }
-        } catch (ioe: IOException) {
-            Result.failure(ioe)
-        }
+class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
+    suspend fun registerDevice(url: String, deviceId: String, existingDeviceKey: String? = null): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().put("kind", "register").put("device_id", deviceId)
+            if (!existingDeviceKey.isNullOrBlank()) payload.put("device_key", existingDeviceKey)
+            val (code, json) = executeJson(Request.Builder().url(url)
+                .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build())
+            val key = json?.optString("device_key")?.takeIf { it.isNotBlank() }
+            if (code in 200..299 && json?.optBoolean("ok") == true && key != null) Result.success(key)
+            else Result.failure(IOException(json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Не удалось зарегистрировать устройство"))
+        } catch (e: Exception) { Result.failure(e) }
     }
 
-    suspend fun fetchUpdates(token: String): Result<List<TelegramChatInfo>> = withContext(Dispatchers.IO) {
-        val url = "https://api.telegram.org/bot${token}/getUpdates"
-        val request = Request.Builder()
-            .url(url)
-            .get()
-            .build()
-
-        return@withContext try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return@use Result.failure(IOException("Telegram API error ${response.code}"))
-                }
-
-                val bodyString = response.body?.string().orEmpty()
-                val json = JSONObject(bodyString)
-                if (!json.optBoolean("ok")) {
-                    return@use Result.failure(IOException("Telegram API returned ok=false"))
-                }
-                val results = json.optJSONArray("result") ?: return@use Result.success(emptyList())
-                val chats = mutableListOf<TelegramChatInfo>()
-                val seenIds = mutableSetOf<Long>()
-                for (i in 0 until results.length()) {
-                    val update = results.optJSONObject(i) ?: continue
-                    val message = update.optJSONObject("message") ?: continue
-                    val chat = message.optJSONObject("chat") ?: continue
-                    val chatId = chat.optLong("id")
-                    if (!seenIds.add(chatId)) continue
-                    val firstName = chat.optString("first_name")
-                    val username = chat.optString("username")
-                    val title = chat.optString("title")
-                    chats.add(
-                        TelegramChatInfo(
-                            id = chatId,
-                            firstName = firstName,
-                            username = username,
-                            title = title
-                        )
-                    )
-                }
-                Result.success(chats)
-            }
-        } catch (ioe: IOException) {
-            Result.failure(ioe)
+    suspend fun sendMessage(url: String, deviceKey: String, message: String, messageId: String = java.util.UUID.randomUUID().toString()): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try { post(url, JSONObject().put("kind", "sms").put("device_key", deviceKey).put("message", message).put("message_id", messageId)) }
+            catch (e: Exception) { Result.failure(e) }
         }
+
+    suspend fun sendTest(url: String, deviceKey: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try { post(url, JSONObject().put("kind", "test").put("device_key", deviceKey)) }
+        catch (e: Exception) { Result.failure(e) }
+    }
+
+    private fun post(url: String, payload: JSONObject): Result<Unit> {
+        val (code, json) = executeJson(Request.Builder().url(url)
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build())
+        if (code in 200..299 && json?.optBoolean("ok") == true) return Result.success(Unit)
+        val retryable = json?.optBoolean("retryable") == true || code == 429 || code >= 500
+        return Result.failure(TelegramApiException(if (retryable) 503 else 400,
+            json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Ошибка Google Apps Script ($code)"))
+    }
+
+    private fun executeJson(request: Request): Pair<Int, JSONObject?> {
+        var response = client.newCall(request).execute()
+        if (response.code in 301..303) {
+            val location = response.header("Location")
+            response.close()
+            if (!location.isNullOrBlank()) response = client.newCall(Request.Builder().url(location).get().build()).execute()
+            else return Pair(502, null)
+        }
+        response.use { return Pair(it.code, runCatching { JSONObject(it.body?.string().orEmpty()) }.getOrNull()) }
     }
 
     companion object {
-        private const val MAX_MESSAGE_LENGTH = 3900
-
-        fun shouldRetry(throwable: Throwable?): Boolean {
-            return when (throwable) {
-                is TelegramApiException -> {
-                    throwable.statusCode == 408 ||
-                        throwable.statusCode == 429 ||
-                        throwable.statusCode in 500..599
-                }
-                is IOException -> true
-                else -> false
-            }
+        fun shouldRetry(throwable: Throwable?): Boolean = when (throwable) {
+            is TelegramApiException -> throwable.statusCode == 408 || throwable.statusCode == 429 || throwable.statusCode in 500..599
+            is IOException -> true
+            else -> false
         }
-
         private val defaultClient: OkHttpClient by lazy {
-            OkHttpClient.Builder()
-                .callTimeout(30, TimeUnit.SECONDS)
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build()
+            OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+                .callTimeout(3, TimeUnit.MINUTES).connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(3, TimeUnit.MINUTES).build()
         }
     }
 }
-
-class TelegramApiException(
-    val statusCode: Int,
-    message: String
-) : IOException(message)
-
-data class TelegramChatInfo(
-    val id: Long,
-    val firstName: String?,
-    val username: String?,
-    val title: String?
-)
+class TelegramApiException(val statusCode: Int, message: String) : IOException(message)
+data class TelegramChatInfo(val id: Long, val firstName: String?, val username: String?, val title: String?)

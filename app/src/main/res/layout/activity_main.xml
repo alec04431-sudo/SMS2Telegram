@@ -185,6 +185,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/button_learn_how_to_obtain"
+                            android:visibility="gone"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -197,6 +198,7 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/input_layout_token"
+                            android:visibility="gone"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -216,6 +218,7 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/input_layout_chat_id"
+                            android:visibility="gone"
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -231,12 +234,13 @@
                                 android:id="@+id/input_chat_id"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="text"
+                                android:inputType="textPassword"
                                 android:maxLines="1" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/button_get_chat_id"
+                            android:visibility="gone"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
