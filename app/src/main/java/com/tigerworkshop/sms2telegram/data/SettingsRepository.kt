@@ -1,7 +1,7 @@
 package com.tigerworkshop.sms2telegram.data
 
 import android.content.Context
-import androidx.core.content.edit
+import androidx.core.content.edit\nimport java.util.UUID
 
 class SettingsRepository(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -21,6 +21,14 @@ class SettingsRepository(context: Context) {
         } else {
             null
         }
+    }
+
+    fun getOrCreateDeviceId(): String {
+        val existing = prefs.getString(KEY_DEVICE_ID, null)?.takeIf { it.isNotBlank() }
+        if (existing != null) return existing
+        val created = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "")
+        prefs.edit { putString(KEY_DEVICE_ID, created) }
+        return created
     }
 
     fun isFirstLaunch(): Boolean = prefs.getBoolean(KEY_FIRST_LAUNCH, true)
@@ -62,7 +70,7 @@ class SettingsRepository(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "sms_forwarder_prefs"
-        private const val KEY_API_TOKEN = "api_token"
+        private const val KEY_API_TOKEN = "api_token"\n        private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_CHAT_ID = "chat_id"
         private const val KEY_LAST_STATUS = "last_forward_status"
         private const val KEY_FORWARDING_ENABLED = "forwarding_enabled"
