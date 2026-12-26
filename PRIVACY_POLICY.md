@@ -49,7 +49,7 @@ Their own privacy policies and terms govern their processing of transmitted data
 
 ## 7. Security
 
-Requests to the Apps Script endpoint include a unique key issued to each registered device. The public registration endpoint has daily and total-device limits; it does not prove a person’s identity, so the operator should monitor registrations and revoke device keys if needed. The bot token and destination chat ID are stored in Apps Script Script Properties, not in the Android source or APK. A device key is stored by the App and may be extracted by someone with sufficient access to the device. Revoke that device entry in the Apps Script DEVICE_KEYS_JSON property if it is exposed. Keep the Apps Script project and Telegram group restricted to trusted operators.
+Requests to the Apps Script endpoint include a unique key issued to each registered device. The public registration endpoint has daily and total-device limits; it does not prove a person’s identity, so the operator should monitor registrations and revoke device keys if needed. The bot token and destination chat ID are stored in Apps Script Script Properties, not in the Android source or APK. A device key is stored by the App and may be extracted by someone with sufficient access to the device. Revoke that device entry in the Apps Script DEVICE_KEY_<device-id> Script Property if it is exposed. Keep the Apps Script project and Telegram group restricted to trusted operators.
 
 No method of transmission or storage is completely secure.
 
