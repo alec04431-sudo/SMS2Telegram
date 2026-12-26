@@ -314,6 +314,7 @@ class MainActivity : AppCompatActivity() {
         val url = getString(R.string.default_apps_script_url)
         lifecycleScope.launch {
             binding.buttonValidateAndContinue.isEnabled = false
+            binding.buttonStep0Continue.isEnabled = false
             try {
                 val deviceId = settingsRepository.ensureDeviceId()
                 val registration = telegramForwarder.registerDevice(url, deviceId, settingsRepository.loadDeviceKey())
@@ -340,6 +341,7 @@ class MainActivity : AppCompatActivity() {
                 if (hasSmsPermission()) showStep(WizardStep.STEP3_SUMMARY) else showStep(WizardStep.STEP2_PERMISSION)
             } finally {
                 binding.buttonValidateAndContinue.isEnabled = true
+                binding.buttonStep0Continue.isEnabled = true
             }
         }
     }
@@ -479,7 +481,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonTestMessage.isEnabled = false
             try {
-                val result = telegramForwarder.sendTest(url = settings.apiToken, deviceKey = settings.chatId)
+                val result = telegramForwarder.sendTest(url = settings.url, deviceKey = settings.deviceKey)
 
                 if (result.isSuccess) {
                     val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
