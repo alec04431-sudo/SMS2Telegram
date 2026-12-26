@@ -18,7 +18,7 @@ When a person submits a KONTUR form, the App sends the entered details (includin
 
 ### 1.3 Connection settings
 
-The App stores the Google Apps Script web-app URL and a shared connection secret in its private app storage. The Telegram bot token and destination chat ID are configured separately in Google Apps Script **Script Properties** and are not entered into the App.
+The App stores the Google Apps Script web-app URL, a random installation identifier and an individual device key issued after administrator approval. The shared administrator secret is not embedded in or entered into the App. The Telegram bot token and destination chat ID are configured separately in Google Apps Script **Script Properties** and are not entered into the App.
 
 ## 2. How information is transmitted
 
@@ -49,7 +49,7 @@ Their own privacy policies and terms govern their processing of transmitted data
 
 ## 7. Security
 
-Requests to the Apps Script endpoint include a shared secret. The bot token and destination chat ID are stored in Apps Script Script Properties, not in the Android source or APK. The shared secret is stored by the App and is therefore extractable by someone with sufficient access to the APK or device. Rotate it if you believe it has been exposed. Keep the Apps Script project and Telegram group restricted to trusted operators.
+Requests to the Apps Script endpoint use an individual key issued after the operator approves that installation through a private Telegram approval link. The operator can revoke a device by deleting its DEVICE_ property in Script Properties. The bot token and destination chat ID remain in Script Properties, not in the Android source or APK. Individual device keys are stored on the device and may be extracted from a compromised device; revoke a device if its key is exposed. Keep the Apps Script project and Telegram group restricted to trusted operators.
 
 No method of transmission or storage is completely secure.
 
