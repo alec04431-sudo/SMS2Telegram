@@ -482,7 +482,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonTestMessage.isEnabled = false
             try {
-                val result = telegramForwarder.sendTest(url = settings.apiToken, secret = settings.chatId)
+                val result = telegramForwarder.sendTest(url = settings.apiToken, deviceKey = settings.chatId)
 
                 if (result.isSuccess) {
                     val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
