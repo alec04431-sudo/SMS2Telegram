@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity() {
     private fun initWizardInitialStep() {
         val settings = settingsRepository.loadSettings()
         val hasSettings = settings != null
-        // The Apps Script endpoint is built into this app; users only provide the shared secret.
+        // The endpoint is built in; device access is approved by the operator in Telegram.
         binding.inputToken.setText(getString(R.string.default_apps_script_url))
         if (hasSettings) {
             binding.inputChatId.setText(settings!!.chatId)
@@ -314,60 +314,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun validateAndContinue() {
-        val token = getString(R.string.default_apps_script_url)
-        val chatId = binding.inputChatId.text?.toString()?.trim().orEmpty()
-
-        var hasError = false
-
-        if (chatId.isBlank()) {
-            binding.inputLayoutChatId.error = getString(R.string.error_chat_id_required)
-            hasError = true
-        } else {
-            binding.inputLayoutChatId.error = null
-        }
-
-        if (hasError) return
-
+        val url = getString(R.string.default_apps_script_url)
         lifecycleScope.launch {
             binding.buttonValidateAndContinue.isEnabled = false
+            binding.buttonValidateAndContinue.text = "Запрашиваем подключение…"
             try {
-                val result = telegramForwarder.sendTest(url = token, secret = chatId)
-
-                if (result.isSuccess) {
-                    // Save settings only when validation passes
-                    settingsRepository.saveSettings(token, chatId)
-                    val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
-                    settingsRepository.saveLastForwardStatus(successText)
-                    if (pendingMessageOutbox.pendingCount() > 0 && settingsRepository.isForwardingEnabled()) {
-                        TelegramDeliveryWorker.enqueue(this@MainActivity)
-                    }
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.step1_completed),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    updateLastStatus()
-
-                    // Proceed to next step depending on permission state
-                    if (hasSmsPermission()) {
-                        showStep(WizardStep.STEP3_SUMMARY)
+                val deviceId = settingsRepository.getOrCreateDeviceId()
+                val registration = telegramForwarder.registerDevice(url, deviceId, Build.MANUFACTURER + " " + Build.MODEL)
+                registration.onSuccess { deviceKey ->
+                    val test = telegramForwarder.sendTest(url, deviceKey)
+                    if (test.isSuccess) {
+                        settingsRepository.saveSettings(url, deviceKey)
+                        val successText = timeFormatter.format(Date()) + " Устройство подтверждено и подключено"
+                        settingsRepository.saveLastForwardStatus(successText)
+                        if (pendingMessageOutbox.pendingCount() > 0 && settingsRepository.isForwardingEnabled()) {
+                            TelegramDeliveryWorker.enqueue(this@MainActivity)
+                        }
+                        Toast.makeText(this@MainActivity, "Устройство подключено. Теперь разрешите доступ к SMS.", Toast.LENGTH_LONG).show()
+                        updateLastStatus()
+                        if (hasSmsPermission()) showStep(WizardStep.STEP3_SUMMARY) else showStep(WizardStep.STEP2_PERMISSION)
                     } else {
-                        showStep(WizardStep.STEP2_PERMISSION)
+                        val error = test.exceptionOrNull()?.localizedMessage ?: "ошибка проверки"
+                        Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
                     }
-                } else {
-                    val errorMessage = result.exceptionOrNull()?.localizedMessage ?: "unknown error"
-                    val errorText = timeFormatter.format(Date()) + " " + getString(
-                        R.string.test_message_error,
-                        errorMessage
-                    )
-                    settingsRepository.saveLastForwardStatus(errorText)
-                    Toast.makeText(this@MainActivity, errorMessage, Toast.LENGTH_LONG).show()
-                    updateLastStatus()
+                }.onFailure { error ->
+                    Toast.makeText(this@MainActivity, error.localizedMessage ?: "Не удалось подключить устройство", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 binding.buttonValidateAndContinue.isEnabled = true
+                binding.buttonValidateAndContinue.text = getString(R.string.label_validate_and_continue)
             }
         }
     }
