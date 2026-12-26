@@ -1,103 +1,65 @@
 # Privacy Policy
 
-**Last updated:** November 28, 2025
+**Last updated:** December 26, 2026
 
-This Privacy Policy describes how **Minimalist Android SMS to Telegram Forwarder** (the "App") handles your information. The App is developed by **Tiger-Workshop** ("we", "us", or "our").
+This Privacy Policy describes how **КОНТУР / SMS2Telegram** (the "App") handles information. The App is developed by **Tiger-Workshop**.
 
-The App is a minimalist tool that forwards SMS messages received on your Android device to your own Telegram Bot chat.
+The App can forward incoming SMS messages and submit KONTUR missing-person reports, including photographs and PDF documents, to one Telegram chat through a Google Apps Script web app configured by the operator.
 
-## 1. Data We Collect
+## 1. Information processed
 
-We do **not** collect, store, or share any personal data on our own servers. The App has:
+### 1.1 SMS messages
 
-- **No registration**
-- **No analytics or tracking**
-- **No ads or third-party SDKs**
+When SMS forwarding is enabled and Android SMS permission is granted, the App reads the sender, message text, receipt time and (if enabled) SIM label. Messages are placed in a local delivery queue so they can be retried if the network or service is unavailable.
 
-All processing happens locally on your device, except when you explicitly forward SMS content to Telegram using your own bot configuration.
+### 1.2 KONTUR applications and attachments
 
-### 1.1 SMS Messages
+When a person submits a KONTUR form, the App sends the entered details (including the missing person's name, date/age, last-seen information, location, description and applicant contact details) and selected image/PDF attachments.
 
-To perform its core function, the App requires access to SMS:
+### 1.3 Connection settings
 
-- When an SMS is received on your device, the App can read the message content, sender number, and timestamp.
-- The message is **immediately forwarded** from your device to the Telegram Bot API using:
-  - The **Bot Token** you configured.
-  - The **Chat ID** you configured.
-- The App does **not** upload SMS data to any server controlled by us.
+The App stores the Google Apps Script web-app URL, a random installation identifier and an individual device key issued after administrator approval. The shared administrator secret is not embedded in or entered into the App. The Telegram bot token and destination chat ID are configured separately in Google Apps Script **Script Properties** and are not entered into the App.
 
-> **Important:** SMS messages and one-time passwords (OTP) can be highly sensitive. By using this App, you understand that any forwarded SMS content will be sent to Telegram servers under your Telegram account/Bot configuration.
+## 2. How information is transmitted
 
-### 1.2 Telegram Bot Token and Chat ID
+Both SMS messages and KONTUR applications are sent over HTTPS from the Android device to the operator's Google Apps Script web app. That script forwards the content and any attachments to the configured Telegram bot and destination chat using the official Telegram Bot API.
 
-You manually enter:
+Accordingly, information is processed by Google Apps Script / Google infrastructure and Telegram. The operator controls the Apps Script project, bot and destination chat. The App developer does not operate a separate application database or receive copies through a developer-operated server.
 
-- Telegram **Bot Token**
-- Telegram **Chat ID**
+## 3. Purpose and retention
 
-These values:
+Information is transmitted only to deliver SMS messages and KONTUR reports to the configured Telegram chat. Pending SMS messages may remain in the App's local queue until delivery succeeds or the user clears app data. Google Apps Script may temporarily cache SMS message identifiers to reduce duplicate deliveries; this cache expires automatically. Telegram messages and attachments are subject to Telegram's retention and chat settings.
 
-- Are stored **only on your device**, in the App's private storage.
-- Are used only to send messages to your chosen Telegram chat.
-- Are **never** sent to us or any third party other than Telegram (as part of sending messages via the official Telegram Bot API).
+## 4. Sensitive information
 
-## 2. How We Use the Data
+SMS messages may contain one-time passwords or other sensitive information. KONTUR reports may contain personal data, location details and photographs of individuals. Submit or forward this information only when you have the authority and a lawful basis to do so. Ensure that access to the Telegram destination group, Google account, Apps Script project and bot token is restricted to trusted people.
 
-The App uses the information described above **only** to:
+## 5. Permissions
 
-- Detect incoming SMS messages (with your permission).
-- Format the SMS content.
-- Send the formatted content to your configured Telegram Bot chat.
+- **RECEIVE_SMS:** detects incoming SMS messages for forwarding.
+- **READ_PHONE_STATE:** optional, used only to display the SIM/carrier name when enabled.
+- **INTERNET:** sends SMS and KONTUR submissions to Google Apps Script.
 
-We do **not** use your data for:
+## 6. Third-party services
 
-- Advertising
-- Analytics or profiling
-- Selling or sharing with third parties
+- **Google Apps Script / Google:** receives and processes requests at the web-app endpoint.
+- **Telegram Bot API / Telegram:** receives the forwarded messages, form details and attachments.
 
-## 3. Data Storage and Retention
-
-- SMS messages are **not** stored by the App beyond what is already stored by the Android SMS system.
-- The App does not create its own long-term database of your messages.
-- Telegram Bot Token and Chat ID are stored locally on your device for as long as you keep them configured or until you clear the App data or uninstall the App.
-
-## 4. Permissions
-
-The App requests the following Android permissions:
-
-- **RECEIVE_SMS / READ_SMS**: required to detect and read incoming SMS messages for the purpose of forwarding them to Telegram.
-- **INTERNET**: required to send the SMS content to the Telegram Bot API.
-
-The App does **not** request any unnecessary permissions.
-
-## 5. Third Parties
-
-The App communicates only with:
-
-- **Telegram Bot API**: to send messages to the chat you configured.
-
-Please refer to Telegram's own privacy policy to understand how Telegram handles data transmitted via the Bot API.
-
-We do not integrate any third-party analytics, ad networks, or tracking services.
-
-## 6. Children's Privacy
-
-The App is not directed to children under 13. We do not knowingly collect personal information from children. Because we do not operate any backend or user accounts, we have no technical means to identify users as children.
+Their own privacy policies and terms govern their processing of transmitted data.
 
 ## 7. Security
 
-- Your data is processed locally on your device.
-- Bot Token and Chat ID are stored in the App's private storage.
-- You are responsible for keeping your Bot Token and device secure. Anyone with access to your Bot Token could send messages as your bot.
+Requests to the Apps Script endpoint use an individual key issued after the operator approves that installation through a private Telegram approval link. The operator can revoke a device by deleting its DEVICE_ property in Script Properties. The bot token and destination chat ID remain in Script Properties, not in the Android source or APK. Individual device keys are stored on the device and may be extracted from a compromised device; revoke a device if its key is exposed. Keep the Apps Script project and Telegram group restricted to trusted operators.
 
-## 8. Changes to This Privacy Policy
+No method of transmission or storage is completely secure.
 
-We may update this Privacy Policy from time to time. Any changes will be reflected by updating the "Last updated" date at the top of this document. You should review this page periodically for any changes.
+## 8. Children's Privacy
 
-## 9. Contact Us
+The App is not directed to children under 13. Do not submit children's personal information unless you have the necessary authority and lawful basis.
 
-If you have any questions about this Privacy Policy or how the App handles data, contact:
+## 9. Changes and contact
+
+This policy may be updated when the App's data handling changes.
 
 - **Developer:** Tiger-Workshop
 - **Email:** sms2telegram[ at ]tiger-workshop.com
-

@@ -133,9 +133,10 @@ class MainActivity : AppCompatActivity() {
     private fun initWizardInitialStep() {
         val settings = settingsRepository.loadSettings()
         val hasSettings = settings != null
+        // The endpoint is built in; device access is approved by the operator in Telegram.
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
         if (hasSettings) {
-            binding.inputToken.setText(settings!!.apiToken)
-            binding.inputChatId.setText(settings.chatId)
+            binding.inputChatId.setText(settings!!.chatId)
         }
         binding.buttonGetChatId.isEnabled = !binding.inputToken.text.isNullOrBlank()
 
@@ -153,7 +154,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openHowToUsePage() {
-        val uri = "https://github.com/imTigger/SMS2Telegram/tree/main?tab=readme-ov-file#how-to-use".toUri()
+        val uri = "https://github.com/alec04431-sudo/SMS2Telegram/blob/feature/google-apps-script-telegram-bridge/google-script/README.md".toUri()
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
         }
@@ -313,71 +314,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun validateAndContinue() {
-        val token = binding.inputToken.text?.toString()?.trim().orEmpty()
-        val chatId = binding.inputChatId.text?.toString()?.trim().orEmpty()
-
-        var hasError = false
-
-        if (token.isBlank()) {
-            binding.inputLayoutToken.error = getString(R.string.hint_api_token)
-            hasError = true
-        } else {
-            binding.inputLayoutToken.error = null
-        }
-
-        if (chatId.isBlank()) {
-            binding.inputLayoutChatId.error = getString(R.string.error_chat_id_required)
-            hasError = true
-        } else {
-            binding.inputLayoutChatId.error = null
-        }
-
-        if (hasError) return
-
+        val url = getString(R.string.default_apps_script_url)
         lifecycleScope.launch {
             binding.buttonValidateAndContinue.isEnabled = false
+            binding.buttonValidateAndContinue.text = "Запрашиваем подключение…"
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = token,
-                    chatId = chatId,
-                    message = getString(R.string.test_message_body)
-                )
-
-                if (result.isSuccess) {
-                    // Save settings only when validation passes
-                    settingsRepository.saveSettings(token, chatId)
-                    val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
-                    settingsRepository.saveLastForwardStatus(successText)
-                    if (pendingMessageOutbox.pendingCount() > 0 && settingsRepository.isForwardingEnabled()) {
-                        TelegramDeliveryWorker.enqueue(this@MainActivity)
-                    }
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.step1_completed),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    updateLastStatus()
-
-                    // Proceed to next step depending on permission state
-                    if (hasSmsPermission()) {
-                        showStep(WizardStep.STEP3_SUMMARY)
+                val deviceId = settingsRepository.getOrCreateDeviceId()
+                val registration = telegramForwarder.registerDevice(url, deviceId, Build.MANUFACTURER + " " + Build.MODEL)
+                registration.onSuccess { deviceKey ->
+                    val test = telegramForwarder.sendTest(url, deviceKey)
+                    if (test.isSuccess) {
+                        settingsRepository.saveSettings(url, deviceKey)
+                        val successText = timeFormatter.format(Date()) + " Устройство подтверждено и подключено"
+                        settingsRepository.saveLastForwardStatus(successText)
+                        if (pendingMessageOutbox.pendingCount() > 0 && settingsRepository.isForwardingEnabled()) {
+                            TelegramDeliveryWorker.enqueue(this@MainActivity)
+                        }
+                        Toast.makeText(this@MainActivity, "Устройство подключено. Теперь разрешите доступ к SMS.", Toast.LENGTH_LONG).show()
+                        updateLastStatus()
+                        if (hasSmsPermission()) showStep(WizardStep.STEP3_SUMMARY) else showStep(WizardStep.STEP2_PERMISSION)
                     } else {
-                        showStep(WizardStep.STEP2_PERMISSION)
+                        val error = test.exceptionOrNull()?.localizedMessage ?: "ошибка проверки"
+                        Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
                     }
-                } else {
-                    val errorMessage = result.exceptionOrNull()?.localizedMessage ?: "unknown error"
-                    val errorText = timeFormatter.format(Date()) + " " + getString(
-                        R.string.test_message_error,
-                        errorMessage
-                    )
-                    settingsRepository.saveLastForwardStatus(errorText)
-                    Toast.makeText(this@MainActivity, errorMessage, Toast.LENGTH_LONG).show()
-                    updateLastStatus()
+                }.onFailure { error ->
+                    Toast.makeText(this@MainActivity, error.localizedMessage ?: "Не удалось подключить устройство", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 binding.buttonValidateAndContinue.isEnabled = true
+                binding.buttonValidateAndContinue.text = getString(R.string.label_validate_and_continue)
             }
         }
     }
@@ -447,7 +412,7 @@ class MainActivity : AppCompatActivity() {
         pendingMessageOutbox.clear()
         TelegramDeliveryWorker.cancel(this)
 
-        binding.inputToken.setText("")
+        binding.inputToken.setText(getString(R.string.default_apps_script_url))
         binding.inputChatId.setText("")
         binding.switchForwarding.isChecked = false
         binding.switchShowSimName.isChecked = false
@@ -517,11 +482,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             binding.buttonTestMessage.isEnabled = false
             try {
-                val result = telegramForwarder.sendMessage(
-                    token = settings.apiToken,
-                    chatId = settings.chatId,
-                    message = getString(R.string.test_message_body)
-                )
+                val result = telegramForwarder.sendTest(url = settings.apiToken, deviceKey = settings.chatId)
 
                 if (result.isSuccess) {
                     val successText = timeFormatter.format(Date()) + " " + getString(R.string.test_message_success)
