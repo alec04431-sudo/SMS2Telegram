@@ -10,14 +10,14 @@ const PENDING_PREFIX = "PENDING_";
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.approve && p.ticket) return approveDevice_(String(p.approve), String(p.ticket));
+  if (p.approve && p.ticket) return approvalPage_(String(p.approve), String(p.ticket));
   const c = getConfig_();
   return json_({ ok: true, service: "SMS2Telegram device bridge", configured: Boolean(c.token && c.chatId) });
 }
 
 function doPost(e) {
   try {
-    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (e && e.parameter && e.parameter.confirm === "yes") return approveDevice_(String(e.parameter.approve || ""), String(e.parameter.ticket || ""));\n    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     const config = getConfig_();
     if (!config.token || !config.chatId) return json_({ ok: false, error: "Telegram bot is not configured", retryable: false });
     switch (String(body.kind || "")) {
@@ -69,6 +69,14 @@ function deviceStatus_(body) {
   if (!raw) return json_({ ok: true, status: props.getProperty(PENDING_PREFIX + id) ? "pending" : "unknown" });
   const record = JSON.parse(raw);
   return json_({ ok: true, status: "approved", device_key: record.key });
+}
+
+function approvalPage_(id, ticket) {
+  const safeId = String(id).replace(/[^a-zA-Z0-9_-]/g, "");
+  const safeTicket = String(ticket).replace(/[^a-fA-F0-9]/g, "");
+  const url = ScriptApp.getService().getUrl();
+  const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:Arial,sans-serif;padding:24px;max-width:520px;margin:auto"><h2>Подтвердить устройство?</h2><p>Если вы узнаёте это устройство и разрешаете ему отправлять SMS и заявки в ваш Telegram, нажмите кнопку ниже.</p><form method="post" action="' + url + '"><input type="hidden" name="confirm" value="yes"><input type="hidden" name="approve" value="' + safeId + '"><input type="hidden" name="ticket" value="' + safeTicket + '"><button style="padding:14px 20px;font-size:16px" type="submit">Разрешить подключение</button></form></body></html>';
+  return HtmlService.createHtmlOutput(html);
 }
 
 function approveDevice_(id, ticket) {
