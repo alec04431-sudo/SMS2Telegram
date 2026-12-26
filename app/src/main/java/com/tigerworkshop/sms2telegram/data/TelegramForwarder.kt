@@ -11,9 +11,10 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
-    suspend fun registerDevice(url: String, deviceId: String): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun registerDevice(url: String, deviceId: String, existingDeviceKey: String? = null): Result<String> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject().put("kind", "register").put("device_id", deviceId)
+            if (!existingDeviceKey.isNullOrBlank()) payload.put("device_key", existingDeviceKey)
             val (code, json) = executeJson(Request.Builder().url(url)
                 .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build())
             val key = json?.optString("device_key")?.takeIf { it.isNotBlank() }
