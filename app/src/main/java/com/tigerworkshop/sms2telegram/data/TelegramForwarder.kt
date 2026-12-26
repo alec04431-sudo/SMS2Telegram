@@ -10,57 +10,47 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
-/** The legacy class name is retained; token is the Apps Script URL and chatId is the shared secret. */
 class TelegramForwarder(private val client: OkHttpClient = defaultClient) {
-    suspend fun sendMessage(token: String, chatId: String, message: String, messageId: String = java.util.UUID.randomUUID().toString()): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            try {
-                post(token, JSONObject().put("kind", "sms").put("secret", chatId)
-                    .put("message", message).put("message_id", messageId))
-            } catch (e: Exception) { Result.failure(e) }
-        }
-
-    suspend fun sendTest(url: String, secret: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try { post(url, JSONObject().put("kind", "test").put("secret", secret)) }
-        catch (e: Exception) { Result.failure(e) }
-    }
-
-    suspend fun fetchUpdates(token: String): Result<List<TelegramChatInfo>> = withContext(Dispatchers.IO) {
+    suspend fun registerDevice(url: String, deviceId: String): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val request = Request.Builder().url(token).get().build()
-            val (code, json) = executeJson(request)
-            if (code !in 200..299 || json == null || !json.optBoolean("ok") || !json.optBoolean("configured"))
-                Result.failure(IOException("Google Apps Script не настроен или URL неверен"))
-            else Result.success(listOf(TelegramChatInfo(0L, null, null, "Общая группа Telegram подключена")))
+            val payload = JSONObject().put("kind", "register").put("device_id", deviceId)
+            val (code, json) = executeJson(Request.Builder().url(url)
+                .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build())
+            val key = json?.optString("device_key")?.takeIf { it.isNotBlank() }
+            if (code in 200..299 && json?.optBoolean("ok") == true && key != null) Result.success(key)
+            else Result.failure(IOException(json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Не удалось зарегистрировать устройство"))
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    suspend fun sendMessage(url: String, deviceKey: String, message: String, messageId: String = java.util.UUID.randomUUID().toString()): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try { post(url, JSONObject().put("kind", "sms").put("device_key", deviceKey).put("message", message).put("message_id", messageId)) }
+            catch (e: Exception) { Result.failure(e) }
+        }
+
+    suspend fun sendTest(url: String, deviceKey: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try { post(url, JSONObject().put("kind", "test").put("device_key", deviceKey)) }
+        catch (e: Exception) { Result.failure(e) }
+    }
+
     private fun post(url: String, payload: JSONObject): Result<Unit> {
-        val request = Request.Builder().url(url)
-            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
-        val (code, json) = executeJson(request)
+        val (code, json) = executeJson(Request.Builder().url(url)
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build())
         if (code in 200..299 && json?.optBoolean("ok") == true) return Result.success(Unit)
         val retryable = json?.optBoolean("retryable") == true || code == 429 || code >= 500
         return Result.failure(TelegramApiException(if (retryable) 503 else 400,
             json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Ошибка Google Apps Script ($code)"))
     }
 
-    /** Apps Script ContentService responds with a redirect to script.googleusercontent.com. */
     private fun executeJson(request: Request): Pair<Int, JSONObject?> {
         var response = client.newCall(request).execute()
         if (response.code in 301..303) {
             val location = response.header("Location")
             response.close()
-            if (!location.isNullOrBlank()) {
-                response = client.newCall(Request.Builder().url(location).get().build()).execute()
-            } else {
-                return Pair(502, null)
-            }
+            if (!location.isNullOrBlank()) response = client.newCall(Request.Builder().url(location).get().build()).execute()
+            else return Pair(502, null)
         }
-        response.use {
-            val json = runCatching { JSONObject(it.body?.string().orEmpty()) }.getOrNull()
-            return Pair(it.code, json)
-        }
+        response.use { return Pair(it.code, runCatching { JSONObject(it.body?.string().orEmpty()) }.getOrNull()) }
     }
 
     companion object {
