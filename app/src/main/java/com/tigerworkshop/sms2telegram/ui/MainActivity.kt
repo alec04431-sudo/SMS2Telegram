@@ -140,8 +140,7 @@ class MainActivity : AppCompatActivity() {
 
         val hasPermission = hasSmsPermission()
         val initialStep = when {
-            settingsRepository.isFirstLaunch() -> WizardStep.STEP0_WELCOME
-            !hasSettings -> WizardStep.STEP1_CONFIG
+            settingsRepository.isFirstLaunch() || !hasSettings -> WizardStep.STEP0_WELCOME
             !hasPermission -> WizardStep.STEP2_PERMISSION
             else -> WizardStep.STEP3_SUMMARY
         }
@@ -205,7 +204,7 @@ class MainActivity : AppCompatActivity() {
     private fun bindListeners() {
         binding.buttonStep0Continue.setOnClickListener {
             settingsRepository.setFirstLaunch(false)
-            showStep(WizardStep.STEP1_CONFIG)
+            validateAndContinue()
         }
 
         // Step 1 button: validate & continue
@@ -317,7 +316,7 @@ class MainActivity : AppCompatActivity() {
             binding.buttonValidateAndContinue.isEnabled = false
             try {
                 val deviceId = settingsRepository.ensureDeviceId()
-                val registration = telegramForwarder.registerDevice(url, deviceId)
+                val registration = telegramForwarder.registerDevice(url, deviceId, settingsRepository.loadDeviceKey())
                 if (registration.isFailure) {
                     val error = registration.exceptionOrNull()?.localizedMessage ?: "ошибка регистрации"
                     settingsRepository.saveLastForwardStatus(timeFormatter.format(Date()) + " " + error)
@@ -326,13 +325,13 @@ class MainActivity : AppCompatActivity() {
                     return@launch
                 }
                 val deviceKey = registration.getOrThrow()
+                settingsRepository.saveSettings(url, deviceKey)
                 val test = telegramForwarder.sendTest(url, deviceKey)
                 if (test.isFailure) {
                     val error = test.exceptionOrNull()?.localizedMessage ?: "ошибка проверки"
                     Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                settingsRepository.saveSettings(url, deviceKey)
                 settingsRepository.setForwardingEnabled(true)
                 settingsRepository.saveLastForwardStatus(timeFormatter.format(Date()) + " " + getString(R.string.test_message_success))
                 if (pendingMessageOutbox.pendingCount() > 0) TelegramDeliveryWorker.enqueue(this@MainActivity)
