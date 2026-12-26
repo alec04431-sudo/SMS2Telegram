@@ -1,52 +1,32 @@
-# Google Apps Script bridge
+# Google Apps Script bridge — per-device approval
 
-This project receives SMS and KONTUR applications from the Android app and forwards both to one Telegram chat.
+This version no longer uses APP_SHARED_SECRET in the Android app.
 
-## 1. Configure Script Properties
+## Script Properties
 
-In the Apps Script editor open Project Settings (gear) -> Script Properties and add:
+Keep only these two properties:
+- `BOT_TOKEN`: Telegram bot token.
+- `TELEGRAM_CHAT_ID`: your private Telegram chat ID (the bot must have been started by you).
 
-| Property | Value |
-|---|---|
-| APP_SHARED_SECRET | A long random secret you create |
-| BOT_TOKEN | Your Telegram bot token |
-| TELEGRAM_CHAT_ID | The destination group/chat ID |
+Remove the old `APP_SHARED_SECRET` property after the new version is deployed. Never put the bot token or chat ID in the APK or GitHub.
 
-Do not put the bot token in the Android app or commit it to GitHub. Add the bot to the Telegram group and grant it permission to send messages.
+## Deploy the new script
 
-## 2. Add the script
+1. Replace the contents of `Code.gs` with this repository version and save.
+2. Choose **Deploy → Manage deployments → Edit** (pencil).
+3. For Version choose **New version**, then click **Deploy**.
+4. Keep the existing web-app URL. Access should remain **Anyone**, execute as **Me**.
 
-Replace the default contents of Code.gs with the code in this folder's Code.gs, then save.
+## How device pairing works
 
-## 3. Deploy as a web app
+1. The app creates a random installation ID and requests access.
+2. The Apps Script sends an approval link to the configured Telegram private chat.
+3. You open that link only if you recognize the device.
+4. The app polls for approval and receives a unique key for that installation.
+5. SMS and KONTUR requests use that device key. The shared app secret is not entered or embedded.
 
-Choose Deploy -> New deployment -> Web app:
-- Execute as: Me
-- Who has access: Anyone
+The approval URL is a bearer approval link. Keep it private; do not forward it. To revoke a device, remove its `DEVICE_<device-id>` property in Script Properties.
 
-Copy the deployed URL ending in /exec. Do not use the editor URL.
+## Attachments
 
-Open the deployed URL in a browser. It should return JSON with the service name and configured:true.
-
-## 4. Configure the Android app
-
-The Android app setup screen expects:
-- Google Apps Script /exec URL in the URL field.
-- The same APP_SHARED_SECRET in the secret field.
-
-The bot token and Telegram group ID remain only in Script Properties.
-
-The shared secret is stored in the app's private storage (SharedPreferences), not in the APK source. It may still be exposed on a rooted or compromised device. Rotate it if you believe it has been exposed.
-
-## 5. Supported requests and attachment limits
-
-- SMS messages and test messages are sent through this endpoint.
-- KONTUR applications support up to 10 image/PDF attachments.
-- Each attachment is limited to 9 MiB; combined raw attachments are limited to 20 MiB.
-- A failed attachment is reported in Telegram; the application reports the number of failed files.
-
-Google Apps Script and Telegram have request/runtime limits. For very large media, reduce image size before attaching.
-
-## Security notes
-
-The web app is publicly reachable because Google Apps Script web apps require a public access setting for unauthenticated Android clients. Every request is checked against APP_SHARED_SECRET. This is a shared app credential, not a substitute for user-specific authentication. Anyone who extracts it from the APK could submit requests; rotate it in Script Properties and rebuild the APK if compromised.
+Up to 10 image/PDF files; 9 MiB per file and 20 MiB combined. Apps Script and Telegram limits still apply.
